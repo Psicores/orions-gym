@@ -320,6 +320,7 @@ igual. Si `composer` no está disponible como comando, probar con `composer2` o
 | --- | --- |
 | `php artisan migrate:status` | Ver qué migraciones faltan aplicar |
 | `php artisan demo:remove` | Borrar los clientes y anuncios de ejemplo |
+| `php artisan staff:create-admin` | Crear una cuenta de administrador (pide nombre, email y contraseña; no carga nada más) |
 | `php artisan db:seed --force` | Recrear el administrador del `.env` y los planes base que falten |
 | `php artisan schedule:list` | Ver las tareas automáticas y cuándo corren |
 | `php artisan memberships:update-completed-cycles` | Correr a mano el cierre de ciclos |

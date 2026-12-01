@@ -756,7 +756,7 @@ La cuenta de `ADMIN_EMAIL` del archivo `.env` queda como administradora. Las cue
 
 ### Cuentas del personal
 
-Las cuentas del personal se manejan desde **Admin del sitio → Personal**, que solo ven los administradores. La primera cuenta del administrador se crea con los datos `ADMIN_*` del `.env` al correr `php artisan db:seed --force`.
+Las cuentas del personal se manejan desde **Admin del sitio → Personal**, que solo ven los administradores. La primera cuenta del administrador se crea desde el servidor con `php artisan staff:create-admin`: pide nombre, email y contraseña (sin mostrarla) y no carga nada más. También se puede crear con los datos `ADMIN_*` del `.env` y `php artisan db:seed --force`, que además carga los planes base.
 
 - **Crear una cuenta:** tocá **Nueva cuenta del personal**, cargá nombre, email, rol y una contraseña inicial, y pasásela a la persona. Entra enseguida por `/ingresar` con su email y esa contraseña.
 - **Cambiar la contraseña de alguien:** editá su cuenta y escribí una nueva. Si dejás el campo vacío, no cambia.
@@ -781,6 +781,7 @@ Lo que un profe no puede usar no le aparece en el menú, y si abre la dirección
 | --- | --- |
 | Cambiar el código de un QR de ingreso | En **QR de ingreso**, tocar **Cambiar código** en ese punto y reimprimir el cartel |
 | Pasar al dominio definitivo | Cambiar `APP_URL` en el `.env`, correr `php artisan config:cache` y reimprimir todos los QR de ingreso |
+| Crear una cuenta de administrador desde el servidor | `php artisan staff:create-admin` (pide nombre, email y contraseña) |
 | Destrabar a alguien del personal que perdió su celular | `php artisan staff:disable-two-factor su@email.com` |
 | Obligar al personal a usar verificación en dos pasos | Hoy es opcional. Para obligarla: `STAFF_TWO_FACTOR_REQUIRED=true` en el `.env` y `php artisan config:cache` |
 | Cambiar cómo se presenta el gimnasio en los avisos por WhatsApp | `GYM_NAME=...` en el `.env` y `php artisan config:cache`. Los textos están en `config/gym.php` (`whatsapp`) |
