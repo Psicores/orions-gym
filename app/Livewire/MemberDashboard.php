@@ -59,6 +59,8 @@ class MemberDashboard extends Component
      *   cargado, o null si no tiene ninguna abierta.
      * - La vista recibe $announcements: los anuncios activos y dentro de sus fechas que este
      *   socio todavía no cerró.
+     * - La vista recibe $yearVisits: cuántos ingresos registró el socio en el año en curso (para la
+     *   tarjeta que lleva a "Mi año").
      * - Nunca muestra datos de otro socio. No modifica nada.
      *
      * @return View La vista livewire.member-dashboard.
@@ -76,6 +78,8 @@ class MemberDashboard extends Component
             'membership' => $client->currentMembership()->with('plan')->first(),
             // Anuncios vigentes que el socio todavía no cerró, del más nuevo al más viejo.
             'announcements' => Announcement::query()->active()->unreadBy($client)->latest()->latest('id')->get(),
+            // Ingresos del año en curso, para la tarjeta de "Mi año".
+            'yearVisits' => $client->attendances()->whereBetween('fecha_hora', [today()->startOfYear(), today()->endOfYear()])->count(),
         ]);
     }
 }

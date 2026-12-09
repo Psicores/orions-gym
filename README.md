@@ -194,7 +194,13 @@ completa, directo en el portal.
 - **Inicio.** Arriba, el **termómetro de ocupación**: “Tranqui”, “Movido” o “A pleno” según
   cuánta gente ingresó en los últimos 90 minutos (hasta 15, hasta 25 o más). No muestra el número
   y se actualiza solo cada 5 minutos. Después, los anuncios vigentes y la tarjeta de la membresía:
-  estado, créditos disponibles (o “Pase libre”), plan, vencimiento y días que faltan.
+  estado, créditos disponibles (o “Pase libre”), plan, vencimiento y días que faltan. Al final,
+  la tarjeta **Mi año** con los ingresos del año.
+- **Mi año** (`/mi-perfil/mi-anio`). Ingresos del año, calendario de los doce meses (un
+  cuadradito por día), mejor mes, día favorito, horario habitual y racha más larga de semanas
+  seguidas. Se calcula al momento con los ingresos del QR, así que se llena solo. **Compartir mi
+  año** arma en el celular una imagen de 1080×1920 (historia de Instagram) con el logo y el nombre
+  del gimnasio (`GYM_NAME`) y la comparte; en la PC la descarga.
 - **Escanear QR.** Abre la cámara para leer el QR de recepción. Si el socio puede entrar, la
   pantalla se pone verde, suena, y se le descuenta un crédito (el saldo puede quedar en
   negativo). Si vuelve a escanear dentro de los 10 minutos, no se le descuenta otro. Si la

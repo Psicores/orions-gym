@@ -1,7 +1,8 @@
 {{--
     Inicio del portal del socio (ver App\Livewire\MemberDashboard).
-    Recibe $client, $membership (la membresía vigente con su plan, o null) y $announcements
-    (los anuncios vigentes que el socio todavía no cerró).
+    Recibe $client, $membership (la membresía vigente con su plan, o null), $announcements
+    (los anuncios vigentes que el socio todavía no cerró) y $yearVisits (ingresos del año, para la
+    tarjeta que lleva a "Mi año").
 --}}
 @php
     use App\Enums\MembershipStatusEnum;
@@ -134,5 +135,15 @@
             <p class="mt-5 text-niebla/90">Pasá por recepción para elegir tu plan y empezar a entrenar.</p>
         </section>
     @endif
+
+    {{-- "Mi año": cuántas veces vino en el año; lleva al calendario y a la imagen para compartir. --}}
+    <a href="{{ route('member.year') }}" wire:navigate class="mt-6 flex items-center gap-4 rounded-3xl border border-carbon-700 bg-carbon-800 px-5 py-4 transition hover:border-salvia/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-salvia-light">
+        <span class="font-display text-5xl leading-none text-salvia-light tabular-nums">{{ $yearVisits }}</span>
+        <span class="flex-1">
+            <span class="block font-semibold">Mi {{ today()->year }}</span>
+            <span class="block text-sm text-ceniza">{{ $yearVisits === 1 ? 'ingreso' : 'ingresos' }} en el año. Mirá tu calendario y compartilo.</span>
+        </span>
+        <x-heroicon-o-chevron-right class="size-5 shrink-0 text-ceniza" />
+    </a>
 
 </div>
