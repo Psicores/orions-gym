@@ -675,12 +675,15 @@ Queda un ícono en el celular que abre el portal a pantalla completa.
 
 | Pantalla | Qué muestra |
 | --- | --- |
-| **Inicio** | El termómetro de ocupación, los anuncios vigentes y su membresía: estado, créditos (o "Pase libre"), plan, vencimiento y días que faltan |
+| **Inicio** | El termómetro de ocupación, los anuncios vigentes, su membresía (estado, créditos o "Pase libre", plan, vencimiento y días que faltan) y la tarjeta **Mi año** con sus ingresos del año |
+| **Mi año** | Sus ingresos del año, un calendario de los doce meses con los días en que vino, su mejor mes, su día favorito, su horario habitual y su racha más larga de semanas seguidas. Con **Compartir mi año** arma una imagen para historias de Instagram o WhatsApp |
 | **Escanear QR** | La cámara para registrar el ingreso |
 | **Historial** | Sus últimos pagos y sus últimas asistencias |
 | **Mi cuenta** | Sus datos (no los puede cambiar), el cambio de contraseña y el botón para salir |
 
 El **termómetro de ocupación** dice "Tranqui", "Movido" o "A pleno" según cuánta gente ingresó en los últimos 90 minutos: hasta 15, hasta 25 o más. No muestra el número y se actualiza cada 5 minutos.
+
+**Mi año** se llena solo con cada ingreso que el socio registra con el QR: no hay que cargar nada. Arranca el 1 de enero y, si el socio tiene ingresos de años anteriores, puede elegir el año. La imagen para compartir lleva el logo y el nombre del gimnasio, el nombre de pila del socio y sus ingresos; nada de DNI ni datos de contacto. Se arma en el celular del socio: en el celular abre el menú de compartir y en la computadora se descarga.
 
 Un socio nunca ve datos de otro. El portal tampoco le muestra sus observaciones de salud, su certificado, su teléfono ni su fecha de nacimiento.
 

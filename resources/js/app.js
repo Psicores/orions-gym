@@ -1,3 +1,6 @@
+// "Mi año" del portal del socio: imagen para compartir (ver resources/js/resumen-anual.js).
+import './resumen-anual';
+
 /*
  * Componente Alpine "escanerQr": abre la cámara del celular dentro de la página y lee el QR de
  * recepción. Lo usa la pantalla "Escanear QR" del portal del socio
