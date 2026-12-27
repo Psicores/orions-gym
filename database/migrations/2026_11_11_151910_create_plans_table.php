@@ -15,8 +15,11 @@ return new class extends Migration
             $table->id();
             $table->string('nombre');
             $table->decimal('precio', 10, 2);
+            // Precio pagando en efectivo; vacío, se cobra el precio de lista.
+            $table->decimal('precio_efectivo', 10, 2)->nullable();
             $table->unsignedInteger('creditos_otorgados');
             $table->timestamps();
+            $table->softDeletes();
         });
     }
 
