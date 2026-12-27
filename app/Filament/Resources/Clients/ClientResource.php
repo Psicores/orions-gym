@@ -130,6 +130,8 @@ class ClientResource extends Resource
                                     ->label('DNI')
                                     // Nombre en los mensajes de error (si no, Filament lo pone como "dNI").
                                     ->validationAttribute('DNI')
+                                    // Saca los puntos antes de validar, así detecta un DNI repetido aunque se escriba con puntos.
+                                    ->stripCharacters(Client::DNI_SEPARATORS)
                                     // No se puede guardar vacío.
                                     ->required()
                                     // Máximo de caracteres, igual al de la columna string.
@@ -140,8 +142,8 @@ class ClientResource extends Resource
                                 DatePicker::make('fecha_nacimiento')
                                     // Texto que ve el usuario sobre el campo.
                                     ->label('Fecha de nacimiento')
-                                    // No se puede guardar vacío.
-                                    ->required()
+                                    // Obligatorio, salvo en un socio importado que todavía no lo tiene cargado.
+                                    ->required(fn (?Client $record): bool => $record === null || filled($record->fecha_nacimiento))
                                     // No permite elegir una fecha futura.
                                     ->maxDate(now()),
                                 // Campo de texto para el celular (columna cel).
@@ -166,8 +168,8 @@ class ClientResource extends Resource
                                     ->label('Email')
                                     // Valida que tenga formato de email.
                                     ->email()
-                                    // No se puede guardar vacío.
-                                    ->required()
+                                    // Obligatorio, salvo en un socio importado que todavía no lo tiene cargado.
+                                    ->required(fn (?Client $record): bool => $record === null || filled($record->email))
                                     // Máximo de caracteres, igual al de la columna string.
                                     ->maxLength(255)
                                     // Rechaza un email que ya tenga otro cliente; al editar ignora al propio cliente.
@@ -487,7 +489,9 @@ class ClientResource extends Resource
                             // Ícono de sobre.
                             ->icon(Heroicon::OutlinedEnvelope)
                             // Al tocarlo, abre el programa de correo.
-                            ->url(fn (Client $record): string => "mailto:{$record->email}"),
+                            ->url(fn (Client $record): ?string => filled($record->email) ? "mailto:{$record->email}" : null)
+                            // Socio importado sin ese dato.
+                            ->placeholder('Sin cargar'),
                         // Permiso de avisos de la cuenta, con desde cuándo y de dónde.
                         TextEntry::make('acepta_avisos_whatsapp')
                             // Etiqueta del dato.
@@ -505,7 +509,9 @@ class ClientResource extends Resource
                             // Etiqueta del dato.
                             ->label('Nacimiento')
                             // "14/03/1995 (31 años)".
-                            ->formatStateUsing(fn (Client $record): string => $record->fecha_nacimiento->format('d/m/Y').' ('.$record->fecha_nacimiento->age.' años)'),
+                            ->formatStateUsing(fn (Client $record): string => $record->fecha_nacimiento->format('d/m/Y').' ('.$record->fecha_nacimiento->age.' años)')
+                            // Socio importado sin ese dato.
+                            ->placeholder('Sin cargar'),
                         // Certificado de salud: enlace para abrirlo, si está cargado.
                         TextEntry::make('certificado_salud_path')
                             // Etiqueta del dato.
