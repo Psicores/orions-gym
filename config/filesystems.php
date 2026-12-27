@@ -50,6 +50,16 @@ return [
             'report' => false,
         ],
 
+        // Copias de seguridad (config/backup.php), en la raíz de "Mi unidad". Con el permiso drive.file,
+        // la aplicación solo ve en esa cuenta de Google lo que ella misma subió.
+        'google' => [
+            'driver' => 'google',
+            'clientId' => env('GOOGLE_DRIVE_CLIENT_ID'),
+            'clientSecret' => env('GOOGLE_DRIVE_CLIENT_SECRET'),
+            'refreshToken' => env('GOOGLE_DRIVE_REFRESH_TOKEN'),
+            'throw' => true,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

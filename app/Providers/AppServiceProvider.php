@@ -5,9 +5,15 @@ namespace App\Providers;
 use App\Http\Middleware\EnsureMemberHasOwnPassword;
 use App\Http\Middleware\EnsureMemberSessionIsCurrent;
 use Filament\Forms\Components\DateTimePicker;
+use Google\Client as GoogleClient;
+use Google\Service\Drive;
+use Illuminate\Filesystem\FilesystemAdapter;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
+use League\Flysystem\Filesystem;
 use Livewire\Livewire;
+use Masbug\Flysystem\GoogleDriveAdapter;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -32,6 +38,8 @@ class AppServiceProvider extends ServiceProvider
      * - Todos los campos de fecha del panel (con o sin hora) abren el calendario propio de
      *   Orions en vez del nativo del navegador: semana de lunes a domingo, fecha escrita como
      *   31/12/2026 (más la hora, si el campo la pide) y, en los de solo fecha, se cierra al elegir el día.
+     * - Existe el driver de disco "google" (Google Drive), que usan las copias de seguridad. Se
+     *   conecta recién cuando se usa.
      */
     public function boot(): void
     {
@@ -43,6 +51,19 @@ class AppServiceProvider extends ServiceProvider
 
         // Livewire vuelve a aplicar estos middlewares en cada acción de las pantallas que los usan.
         Livewire::addPersistentMiddleware([EnsureMemberHasOwnPassword::class, EnsureMemberSessionIsCurrent::class]);
+
+        // Disco "google" (config/filesystems.php).
+        Storage::extend('google', function ($app, array $config): FilesystemAdapter {
+            $client = new GoogleClient;
+            $client->setClientId((string) $config['clientId']);
+            $client->setClientSecret((string) $config['clientSecret']);
+            // Pide un acceso nuevo con el permiso que dio el dueño de la cuenta.
+            $client->refreshToken((string) $config['refreshToken']);
+
+            $adapter = new GoogleDriveAdapter(new Drive($client), '/');
+
+            return new FilesystemAdapter(new Filesystem($adapter, $config), $adapter, $config);
+        });
 
         // Configuración común de todos los campos de fecha del panel (DatePicker hereda de DateTimePicker).
         DateTimePicker::configureUsing(function (DateTimePicker $picker): void {

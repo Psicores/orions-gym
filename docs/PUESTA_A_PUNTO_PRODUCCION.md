@@ -150,8 +150,8 @@ php artisan filament:optimize # componentes e íconos de Filament en caché
 - [ ] Contraseña del administrador larga y única; activar la verificación en dos pasos desde el
       Perfil (o `STAFF_TWO_FACTOR_REQUIRED=true`).
 - [ ] `composer audit` antes de desplegar; sin vulnerabilidades altas.
-- [ ] Backups: activar los automáticos de hPanel **y** descargar un dump propio periódicamente
-      (`mysqldump`), junto con `storage/app` (fotos y certificados) y la copia de `APP_KEY`.
+- [ ] Backups: activar los automáticos de hPanel **y** los propios en Google Drive ("Copias de
+      seguridad" en el README). Guardar aparte `APP_KEY` y `BACKUP_ARCHIVE_PASSWORD`, y probar una vez que una copia se abre.
 - [ ] Revisar avisos de CSP en el log tras unas semanas: `grep "política de contenido" storage/logs/*.log`.
 
 ## 9. Arranque limpio con datos reales
