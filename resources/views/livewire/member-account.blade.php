@@ -26,7 +26,7 @@
         </div>
         <div class="flex items-baseline justify-between gap-4 py-3.5">
             <dt class="text-sm text-ceniza">Email</dt>
-            <dd class="truncate font-semibold">{{ $client->email }}</dd>
+            <dd class="truncate font-semibold">{{ $client->email ?? 'Sin cargar' }}</dd>
         </div>
     </dl>
     <p class="mt-2 text-sm text-ceniza">¿Algún dato está mal? Avisá en recepción.</p>

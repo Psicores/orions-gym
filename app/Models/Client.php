@@ -54,6 +54,9 @@ class Client extends Authenticatable
     // País de los celulares (código ISO): define cómo se interpretan la característica, el 0 y el 15.
     public const string CEL_COUNTRY = 'AR';
 
+    /** Caracteres con los que se suele separar un DNI: no se guardan. */
+    public const array DNI_SEPARATORS = ['.', ',', '-', ' '];
+
     /** Permisos de aviso => columna con la fecha en que se dieron. */
     public const array CONSENTS = [
         'acepta_avisos_whatsapp' => 'acepta_avisos_whatsapp_at',
@@ -367,6 +370,46 @@ class Client extends Authenticatable
 
         // Solo un celular válido se puede formatear; el resto se muestra como está.
         return $normalized !== null ? (new PhoneNumber($normalized))->formatInternational() : $cel;
+    }
+
+    /**
+     * Saca los separadores de un DNI para guardarlo: "30.123.456" => "30123456".
+     *
+     * A diferencia de normalizeDni(), conserva las letras: un documento extranjero puede tenerlas.
+     *
+     * Precondiciones:
+     * - Ninguna: acepta cualquier texto.
+     *
+     * Postcondiciones:
+     * - Devuelve el texto sin ninguno de los DNI_SEPARATORS. No modifica nada.
+     *
+     * @param  string  $dni  DNI tal como lo escribió alguien.
+     * @return string DNI para guardar.
+     */
+    public static function cleanDni(string $dni): string
+    {
+        // Quita cada separador, esté donde esté.
+        return str_replace(self::DNI_SEPARATORS, '', $dni);
+    }
+
+    /**
+     * Guarda el DNI siempre sin puntos, venga de donde venga (panel, importación, ejemplos).
+     *
+     * Precondiciones:
+     * - Ninguna.
+     *
+     * Postcondiciones:
+     * - Al asignarlo, queda sin separadores (ver cleanDni()); null sigue siendo null.
+     *
+     * @return Attribute<string|null, string|null>
+     */
+    protected function dni(): Attribute
+    {
+        // Solo cambia la escritura; la lectura devuelve lo guardado.
+        return Attribute::make(
+            // Sin puntos, comas, guiones ni espacios.
+            set: fn (?string $value): ?string => $value === null ? null : self::cleanDni($value),
+        );
     }
 
     /**

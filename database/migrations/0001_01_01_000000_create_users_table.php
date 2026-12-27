@@ -15,10 +15,17 @@ return new class extends Migration
             $table->id();
             $table->string('name');
             $table->string('email')->unique();
+            // Rol de la cuenta (ver UserRoleEnum).
+            $table->string('role', 20)->default('profe');
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
+            // Verificación en dos pasos: secreto y códigos de recuperación, cifrados por el modelo.
+            $table->text('app_authentication_secret')->nullable();
+            $table->text('app_authentication_recovery_codes')->nullable();
             $table->rememberToken();
             $table->timestamps();
+            // Una cuenta dada de baja no puede entrar, pero sigue figurando en los pagos que cobró.
+            $table->softDeletes();
         });
 
         Schema::create('password_reset_tokens', function (Blueprint $table) {

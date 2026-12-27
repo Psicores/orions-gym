@@ -177,6 +177,7 @@ Resultado: la membresía queda **Entrenando** con los créditos del plan, el pag
 
 **A tener en cuenta**
 
+- El DNI se guarda sin puntos: si lo escribís con puntos, el sistema los saca solo.
 - El DNI y el email no se pueden repetir, ni siquiera con un cliente dado de baja.
 - La foto acepta JPG, PNG o WebP. El certificado acepta PDF, JPG, PNG o WebP. Cada archivo puede pesar hasta 2 MB.
 - No hace falta crearle un usuario al socio: desde este momento puede entrar al portal con su DNI (ver [Portal del socio](#portal-del-socio)).
