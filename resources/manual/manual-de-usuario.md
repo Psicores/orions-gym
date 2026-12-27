@@ -133,6 +133,10 @@ Es la primera pantalla al entrar. Sirve para saber de un vistazo cómo viene el 
 
 Se actualizan solos cada minuto y cada vez que registrás un pago.
 
+### Aviso de copias de seguridad
+
+Todas las noches el sistema guarda una copia de los datos en Google Drive. Si una falla o deja de hacerse, el administrador ve arriba de todo el aviso **Copias de seguridad**. Si no aparece nada, están al día.
+
 ### Lista "Para cobrar"
 
 Muestra a los clientes Entrenando, En pausa o Activo temporal cuyo vencimiento **ya pasó o cae en los próximos 7 días**, ordenados del más urgente al menos urgente.

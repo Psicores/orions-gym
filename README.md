@@ -315,10 +315,39 @@ igual. Si `composer` no está disponible como comando, probar con `composer2` o
    **Personalizado**, cada minuto (`* * * * *`; si el plan no lo permite, `*/5 * * * *`):
 
    ```bash
-   /usr/bin/php /home/u123456789/domains/tudominio.com/public_html/artisan schedule:run >> /dev/null 2>&1
+   /opt/alt/php84/usr/bin/php /home/u123456789/domains/tudominio.com/public_html/artisan schedule:run >> /dev/null 2>&1
    ```
 
    Reemplazar `u123456789` y `tudominio.com`. Para comprobarlo: `php artisan schedule:list`.
+
+   Tiene que ser ese PHP 8.4: en el 8.5 de Hostinger (`/usr/bin/php`) está deshabilitada la función
+   `proc_open` y las tareas fallan ("The Process class relies on proc_open" en `storage/logs`).
+
+### Copias de seguridad
+
+Todas las noches a las 2:30 se sube a Google Drive un ZIP cifrado con la base y los archivos subidos
+(fotos, certificados e imágenes del sitio). Se guardan todas las de 7 días y después una por día, por
+semana y por mes, hasta unos 7 meses. Si falla o deja de correr, el Escritorio lo avisa a los
+administradores. Se configura en `config/backup.php`.
+
+**Activarlas:** completar en el `.env` del servidor `BACKUP_NAME` (la carpeta de Drive),
+`BACKUP_ARCHIVE_PASSWORD` (larga y única) y las tres `GOOGLE_DRIVE_…`; después, `php artisan config:cache`.
+Para probar sin esperar a la noche:
+
+```bash
+/opt/alt/php84/usr/bin/php artisan backup:run
+/opt/alt/php84/usr/bin/php artisan backup:list
+```
+
+**Guardar aparte**, fuera del servidor y de ese Drive: `BACKUP_ARCHIVE_PASSWORD` (sin ella no se abre
+ninguna copia) y `APP_KEY` (no va en la copia; sin ella no se leen las observaciones de salud).
+
+**Restaurar una copia:**
+
+1. Bajar el ZIP de Drive y abrirlo con la contraseña (en Windows, con 7-Zip: el explorador no abre AES-256).
+2. Importar el `.sql` de `db-dumps/` en la base, desde phpMyAdmin.
+3. Copiar `private/` y `public/` dentro de `storage/app/`.
+4. Verificar que el `.env` tenga la misma `APP_KEY` de cuando se hizo la copia.
 
 ### Comandos útiles en el servidor
 

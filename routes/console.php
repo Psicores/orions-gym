@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\BackupStatus;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -24,3 +25,19 @@ Schedule::command('memberships:renew-credits')
     ->dailyAt('01:05')
     // Si el servidor corre varios schedulers a la vez, que no se pise consigo mismo.
     ->withoutOverlapping();
+
+// Copias de seguridad en Google Drive (config/backup.php): primero borra las viejas y después hace la
+// del día. Solo en producción y con las credenciales cargadas; si faltan, lo avisa el Escritorio.
+Schedule::command('backup:clean')
+    ->dailyAt('02:00')
+    ->environments('production')
+    ->when(fn (): bool => BackupStatus::isConfigured())
+    ->before(fn () => BackupStatus::ensureFolders());
+
+Schedule::command('backup:run')
+    ->dailyAt('02:30')
+    ->environments('production')
+    ->when(fn (): bool => BackupStatus::isConfigured())
+    ->before(fn () => BackupStatus::ensureFolders())
+    // Si una se cuelga, a la hora deja correr otra.
+    ->withoutOverlapping(60);

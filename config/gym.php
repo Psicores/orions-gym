@@ -66,6 +66,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Estado de las copias de seguridad
+    |--------------------------------------------------------------------------
+    |
+    | Archivo donde se anota cuándo salió bien o falló la última copia (ver
+    | App\Support\BackupStatus). Las copias se configuran en config/backup.php.
+    |
+    */
+
+    'backup_status_path' => storage_path('app/backup-status.json'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Avisos por WhatsApp
     |--------------------------------------------------------------------------
     |
