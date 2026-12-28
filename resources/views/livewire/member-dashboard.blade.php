@@ -97,6 +97,10 @@
             <p class="mt-2 text-sm font-semibold tracking-widest text-ceniza uppercase">
                 {{ $esPaseLibre ? 'Pase libre' : 'Créditos disponibles' }}
             </p>
+            {{-- Si pagó el mes que viene, cuándo se reinician los créditos. --}}
+            @if ($membership->creditsResetNotice())
+                <p class="mt-2 text-sm text-ceniza">{{ $membership->creditsResetNotice() }}</p>
+            @endif
 
             <dl class="mt-8 grid grid-cols-2 gap-4 border-t border-carbon-700 pt-5 text-left">
                 <div>

@@ -19,7 +19,8 @@ Schedule::command('memberships:update-completed-cycles')
     // Si el servidor corre varios schedulers a la vez, que no se pise consigo mismo.
     ->withoutOverlapping();
 
-// 01:05 — Recarga mensual: inicia el mes nuevo en las membresías pagadas que quedaron sin renovar.
+// 01:05 — Recarga mensual: inicia los meses pagados por adelantado (reinicia sus créditos) y el mes
+// nuevo en las membresías pagadas que quedaron sin renovar.
 Schedule::command('memberships:renew-credits')
     // Todos los días a la 01:05, después del cierre de ciclos.
     ->dailyAt('01:05')

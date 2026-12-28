@@ -869,8 +869,11 @@ class Client extends Authenticatable
      *   ver Membership::hasCompletedCycle()), el pago inicia el mes nuevo desde hoy: queda
      *   Entrenando, con un mes de vigencia y los créditos del plan (ver Membership::renewCycle()).
      *   $membership queda actualizada.
-     * - Si la membresía sigue en su ciclo (Entrenando y sin vencer), el pago no le cambia el
-     *   estado, las fechas ni los créditos.
+     * - Si la membresía sigue en su ciclo (Entrenando y sin vencer) y $adelantaMes es true, el pago
+     *   suma un mes desde su vencimiento; los créditos se reinician cuando empieza ese mes (ver
+     *   Membership::prepayNextCycle()).
+     * - Si sigue en su ciclo y $adelantaMes es false (el primer pago de una membresía nueva, o el
+     *   resto de un pago en partes), el pago no le cambia el estado, las fechas ni los créditos.
      * - El pago, la renovación y el cambio de estado se guardan juntos: si uno falla, no queda ninguno.
      * - Si alguna precondición sobre la membresía o el monto no se cumple, lanza la excepción
      *   y no guarda nada.
@@ -879,11 +882,12 @@ class Client extends Authenticatable
      * @param  string  $monto  Monto cobrado, como texto decimal para no perder centavos.
      * @param  PaymentMethodEnum  $metodoPago  Medio con el que pagó.
      * @param  User  $registradoPor  Usuario que cobró.
+     * @param  bool  $adelantaMes  true si paga el mes siguiente de una membresía en curso.
      * @return Payment El pago recién guardado.
      *
      * @throws InvalidArgumentException Si la membresía es de otro cliente, está vencida o el monto no es positivo.
      */
-    public function registerPayment(Membership $membership, string $monto, PaymentMethodEnum $metodoPago, User $registradoPor): Payment
+    public function registerPayment(Membership $membership, string $monto, PaymentMethodEnum $metodoPago, User $registradoPor, bool $adelantaMes = false): Payment
     {
         // Evita imputar el pago a la membresía de otra persona.
         if ($membership->client_id !== $this->id) {
@@ -904,7 +908,7 @@ class Client extends Authenticatable
         }
 
         // Guarda el pago y el nuevo estado en una transacción: o se guardan los dos o ninguno.
-        return DB::transaction(function () use ($membership, $monto, $metodoPago, $registradoPor): Payment {
+        return DB::transaction(function () use ($membership, $monto, $metodoPago, $registradoPor, $adelantaMes): Payment {
             // Crea el pago ya vinculado a este cliente (client_id lo completa la relación).
             $payment = $this->payments()->create([
                 // Membresía a la que se imputa.
@@ -923,6 +927,9 @@ class Client extends Authenticatable
             if ($membership->hasCompletedCycle()) {
                 // Entrenando, un mes de vigencia y créditos del plan.
                 $membership->renewCycle(today());
+            } elseif ($adelantaMes) {
+                // Sigue en curso y paga el mes que viene: suma un mes desde el vencimiento.
+                $membership->prepayNextCycle();
             }
 
             // Si pagó, la cuota queda al día: pasa el cliente a Entrenando y lo guarda.

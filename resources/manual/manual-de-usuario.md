@@ -361,18 +361,20 @@ El cliente pasa siempre a **Entrenando**. Lo que pasa con la membresía depende 
 | Situación de la membresía al cobrar | Qué hace el pago |
 | --- | --- |
 | **Terminó su ciclo:** está En pausa, en Activo flex o su fecha ya pasó | **Inicia el mes nuevo:** queda Entrenando, con un mes de vigencia desde hoy y los créditos completos del plan |
-| **Sigue en su ciclo:** está Entrenando y todavía no venció | Solo registra el pago. **No cambia fechas ni créditos** |
+| **Sigue en su ciclo:** está Entrenando y todavía no venció | Depende del mes que paga. Ver [Cobrar por adelantado](#cobrar-por-adelantado) |
 
 ### Cobrar por adelantado
 
-Si el socio paga **antes de que termine su mes** (el día del vencimiento inclusive), el pago queda registrado pero la membresía no se renueva sola. Cuando su fecha pase, va a quedar En pausa aunque haya pagado.
+Si la membresía todavía no venció, al cobrar aparece **¿Qué mes paga?**:
 
-Para evitarlo, después de cobrar:
+| Opción | Cuándo usarla | Qué hace |
+| --- | --- | --- |
+| **Próximo mes** | El socio paga la cuota que viene antes de vencer | Corre el vencimiento **un mes desde la fecha en que vencía**, así no pierde días |
+| **Mes en curso** | Es el primer pago de una membresía que creaste recién, o el resto de un pago en partes | Solo registra el pago. No cambia fechas ni créditos |
 
-1. Abrí la ficha del cliente, pestaña **Membresías**.
-2. Abrí los **tres puntos → Editar**.
-3. Corré la **Fecha de vencimiento** un mes y, si corresponde, cargá los **Créditos disponibles** del mes nuevo.
-4. Hacé clic en **Guardar cambios**.
+El sistema deja marcada la opción más probable y debajo muestra qué va a pasar con el vencimiento. **Revisala antes de confirmar**, sobre todo si el socio paga en partes.
+
+Con **Próximo mes**, el socio sigue usando los créditos que tiene hasta que termine su mes. Al empezar el nuevo se reinician solos a los del plan: no se suman los que sobraron ni se descuentan los que quedó debiendo. La ficha y el portal del socio muestran la fecha del reinicio.
 
 ### Consultar los pagos de un cliente
 
@@ -710,7 +712,7 @@ Todas las madrugadas, en hora argentina, el sistema ordena las membresías sin q
 | Hora | Qué hace |
 | --- | --- |
 | **01:00** | **Cierra los meses terminados.** Las membresías Entrenando cuya fecha de vencimiento ya pasó quedan En pausa. El cliente también pasa a En pausa, salvo que tenga otra membresía que lo deje entrar |
-| **01:05** | **Red de seguridad de renovaciones.** Si una membresía con el ciclo terminado tiene un pago posterior a su vencimiento y no quedó renovada, le inicia el mes nuevo |
+| **01:05** | **Inicia los meses pagados por adelantado.** Cuando termina el mes en curso, reinicia los créditos a los del plan. También es la **red de seguridad de renovaciones:** si una membresía con el ciclo terminado tiene un pago posterior a su vencimiento y no quedó renovada, le inicia el mes nuevo |
 
 Detalles que conviene saber:
 
@@ -722,7 +724,7 @@ Detalles que conviene saber:
 
 ### ¿Por qué un cliente que pagó sigue en "Para cobrar"?
 
-Porque pagó antes de que terminara su mes y el vencimiento no se movió. Ver [Cobrar por adelantado](#cobrar-por-adelantado).
+Porque al cobrarle quedó marcado **Mes en curso** y el vencimiento no se movió. Si en realidad pagó el mes que viene, editá la membresía y corré la **Fecha de vencimiento** un mes. Ver [Cobrar por adelantado](#cobrar-por-adelantado).
 
 ### ¿Por qué el botón "Registrar pago" está gris?
 

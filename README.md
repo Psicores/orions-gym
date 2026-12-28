@@ -99,7 +99,10 @@ medio el precio normal. Al cambiar el medio, el monto se vuelve a calcular. Qued
 - Si la membresía ya había terminado su ciclo (En pausa, Activo flex o con la fecha pasada), el
   pago **inicia el mes nuevo**: un mes de vigencia desde el día del pago y los créditos del plan.
   No se arrastran los créditos que sobraron ni los que quedó debiendo.
-- Si la membresía todavía está en su ciclo, el pago no cambia fechas ni créditos.
+- Si la membresía todavía está en su ciclo, el cobro pregunta **¿Qué mes paga?**
+  - **Mes en curso:** el pago no cambia fechas ni créditos.
+  - **Próximo mes:** suma un mes desde el vencimiento. Los créditos se reinician cuando empieza ese
+    mes, sin arrastrar el saldo.
 - Los pagos no se pueden editar ni borrar desde el panel.
 
 ### Dar cortesía
@@ -226,7 +229,7 @@ Dos comandos corren solos todas las madrugadas (hora argentina):
 | Hora | Comando | Qué hace |
 | --- | --- | --- |
 | 01:00 | `memberships:update-completed-cycles` | Pasa a **En pausa** las membresías **Entrenando** cuya fecha de vencimiento es anterior a hoy, y al cliente si ninguna otra membresía le permite entrar. No toca las que están en **Activo flex**. |
-| 01:05 | `memberships:renew-credits` | Red de seguridad: inicia el mes nuevo en las membresías con el ciclo terminado que tienen un pago posterior a su vencimiento y quedaron sin renovar. |
+| 01:05 | `memberships:renew-credits` | Inicia los meses pagados por adelantado: reinicia los créditos cuando termina el mes en curso. Además es la red de seguridad: inicia el mes nuevo en las membresías con el ciclo terminado que tienen un pago posterior a su vencimiento y quedaron sin renovar. |
 
 Se pueden correr a mano y correrlos de más no cambia nada. Para que corran solos hay que activar
 el cron en el servidor (ver [Despliegue en Hostinger](#despliegue-en-hostinger)).

@@ -414,6 +414,8 @@ class ClientResource extends Resource
                             ->label('Créditos')
                             // "8 de 12", o "Libre" si el plan es libre.
                             ->state(fn (Client $record): ?string => self::getCreditsSummary($record))
+                            // Si pagó por adelantado, cuándo se reinician.
+                            ->helperText(fn (Client $record): ?string => $record->currentMembership?->creditsResetNotice())
                             // Texto cuando no hay membresía.
                             ->placeholder('—'),
                     ]),

@@ -25,7 +25,8 @@ use Livewire\Component;
  *
  * Abre un modal con la membresía a la que se imputa el pago, el monto (sugiere el precio del
  * plan según el medio: el precio en efectivo si se paga en efectivo, el normal si no) y el
- * medio de pago, y guarda el pago a nombre del usuario logueado mediante
+ * medio de pago; si la membresía todavía no venció, también si paga el mes en curso o el próximo.
+ * Guarda el pago a nombre del usuario logueado mediante
  * Client::registerPayment().
  *
  * Se puede montar sobre dos tipos de registro:
@@ -35,6 +36,12 @@ use Livewire\Component;
  */
 class RegisterPaymentAction extends Action
 {
+    // Opción "Mes en curso": el pago no cambia el vencimiento.
+    private const string CURRENT_MONTH = 'en_curso';
+
+    // Opción "Próximo mes": el pago suma un mes al vencimiento.
+    private const string NEXT_MONTH = 'proximo';
+
     /**
      * Nombre interno de la acción (Filament lo usa para identificarla en la página).
      *
@@ -66,6 +73,7 @@ class RegisterPaymentAction extends Action
      *   el cliente pasa a Entrenando, se muestra una notificación y se avisa al resto de la página
      *   (eventos "pago-registrado" y "cliente-actualizado") para que el historial de pagos y la
      *   ficha del cliente se actualicen.
+     * - Si se marcó "Próximo mes", el vencimiento se corre un mes y la notificación dice la fecha nueva.
      * - Si el pago no se puede registrar, se muestra el motivo y no se guarda nada.
      */
     protected function setUp(): void
@@ -136,8 +144,31 @@ class RegisterPaymentAction extends Action
                                 if ($membership !== null) {
                                     // Sugiere el precio según el medio de pago; el usuario puede cambiarlo.
                                     $set('monto', $membership->plan->priceFor($get('metodo_pago')));
+                                    // Deja marcado el mes que probablemente paga.
+                                    $set('mes', self::getSuggestedMonth($membership));
                                 }
                             }),
+                    // Qué mes paga: solo se pregunta si la membresía todavía no venció.
+                    ToggleButtons::make('mes')
+                        // Texto del campo.
+                        ->label('¿Qué mes paga?')
+                        // Las dos posibilidades.
+                        ->options([self::CURRENT_MONTH => 'Mes en curso', self::NEXT_MONTH => 'Próximo mes'])
+                        // Botones uno al lado del otro.
+                        ->inline()
+                        // Obligatorio cuando se muestra.
+                        ->required()
+                        // Avisa al servidor apenas cambia, para actualizar la explicación.
+                        ->live()
+                        // Dice qué va a pasar con el vencimiento y los créditos.
+                        ->helperText(fn (Get $get): ?string => self::getMonthHelp(
+                            // Membresía a cobrar: la ya decidida o la elegida en el selector.
+                            $fixedMembership ?? $client->memberships()->find($get('membership_id')),
+                            // Opción marcada.
+                            $get('mes'),
+                        ))
+                        // Con el ciclo terminado no hay nada que elegir: el pago inicia el mes nuevo.
+                        ->visible(fn (Get $get): bool => self::isRunning($fixedMembership ?? $client->memberships()->find($get('membership_id')))),
                     // Monto cobrado.
                     TextInput::make('monto')
                         // Texto del campo.
@@ -197,6 +228,9 @@ class RegisterPaymentAction extends Action
                     return;
                 }
 
+                // Paga el mes que viene (el campo no llega si la membresía ya terminó su ciclo).
+                $adelantaMes = ($data['mes'] ?? null) === self::NEXT_MONTH;
+
                 // Intenta guardar el pago; el modelo valida membresía y monto.
                 try {
                     // Crea el pago a nombre del usuario logueado.
@@ -209,6 +243,8 @@ class RegisterPaymentAction extends Action
                         $data['metodo_pago'] instanceof PaymentMethodEnum ? $data['metodo_pago'] : PaymentMethodEnum::from($data['metodo_pago']),
                         // Quién cobró.
                         $user,
+                        // Si suma un mes al vencimiento.
+                        $adelantaMes,
                     );
                 } catch (InvalidArgumentException $exception) {
                     // Muestra el motivo (membresía vencida, de otro cliente o monto inválido).
@@ -222,8 +258,9 @@ class RegisterPaymentAction extends Action
                 Notification::make()
                     // Título de la notificación.
                     ->title('Pago registrado')
-                    // Detalle: monto y medio de pago.
-                    ->body(Number::currency((float) $payment->monto, in: 'ARS', locale: 'es_AR').' en '.mb_strtolower($payment->metodo_pago->getLabel()))
+                    // Detalle: monto, medio de pago y, si adelantó un mes, el vencimiento nuevo.
+                    ->body(Number::currency((float) $payment->monto, in: 'ARS', locale: 'es_AR').' en '.mb_strtolower($payment->metodo_pago->getLabel())
+                        .($adelantaMes ? ". Ahora vence el {$membership->fecha_vencimiento->format('d/m/Y')}." : ''))
                     // Verde.
                     ->success()
                     // La muestra.
@@ -323,10 +360,11 @@ class RegisterPaymentAction extends Action
      *   inicio más reciente (null si no hay ninguna).
      * - monto es el precio en efectivo del plan de esa membresía, o el precio normal si el plan
      *   no tiene precio en efectivo (null si no hay membresía).
+     * - mes es el que probablemente paga (ver Membership::suggestsPrepayment()).
      * - metodo_pago es efectivo.
      * - No modifica datos.
      *
-     * @return array{membership_id: int|null, monto: string|null, metodo_pago: string}
+     * @return array{membership_id: int|null, mes: string, monto: string|null, metodo_pago: string}
      */
     private static function getDefaultFormData(Model $record): array
     {
@@ -338,11 +376,76 @@ class RegisterPaymentAction extends Action
         return [
             // Membresía sugerida.
             'membership_id' => $membership?->id,
+            // Mes que probablemente paga.
+            'mes' => self::getSuggestedMonth($membership),
             // Precio del plan en efectivo (el medio que viene elegido) como monto sugerido.
             'monto' => $membership?->plan->priceFor(PaymentMethodEnum::Efectivo),
             // Efectivo, el medio más común en el mostrador.
             'metodo_pago' => PaymentMethodEnum::Efectivo->value,
         ];
+    }
+
+    /**
+     * Indica si la membresía está en curso: abierta y con su mes sin terminar.
+     *
+     * Precondiciones:
+     * - $membership puede ser null (todavía no se eligió ninguna).
+     *
+     * Postcondiciones:
+     * - Devuelve true solo si admite pagos y no terminó su ciclo (ver Membership::hasCompletedCycle()).
+     * - No modifica datos.
+     */
+    private static function isRunning(?Membership $membership): bool
+    {
+        // Existe, se le puede cobrar y su mes no terminó.
+        return $membership !== null && $membership->estado->acceptsPayments() && ! $membership->hasCompletedCycle();
+    }
+
+    /**
+     * Opción que se deja marcada en "¿Qué mes paga?".
+     *
+     * Precondiciones:
+     * - $membership puede ser null (todavía no se eligió ninguna).
+     *
+     * Postcondiciones:
+     * - Devuelve NEXT_MONTH si lo más probable es un adelanto (ver Membership::suggestsPrepayment());
+     *   si no, CURRENT_MONTH.
+     * - No modifica datos.
+     */
+    private static function getSuggestedMonth(?Membership $membership): string
+    {
+        // Adelanto probable: próximo mes; si no, el mes en curso.
+        return $membership?->suggestsPrepayment() ? self::NEXT_MONTH : self::CURRENT_MONTH;
+    }
+
+    /**
+     * Explica qué hace el pago según el mes marcado.
+     *
+     * Precondiciones:
+     * - $membership puede ser null (todavía no se eligió ninguna).
+     *
+     * Postcondiciones:
+     * - "Próximo mes": dice el vencimiento nuevo y que los créditos se reinician al empezar ese mes.
+     * - "Mes en curso": dice que el vencimiento no cambia.
+     * - Sin membresía devuelve null.
+     * - No modifica datos.
+     */
+    private static function getMonthHelp(?Membership $membership, ?string $month): ?string
+    {
+        // Sin membresía no hay fecha que mostrar.
+        if ($membership === null) {
+            // No muestra texto.
+            return null;
+        }
+
+        // Mes en curso: no se mueve nada.
+        if ($month !== self::NEXT_MONTH) {
+            // Muestra el vencimiento actual.
+            return "Sigue venciendo el {$membership->fecha_vencimiento->format('d/m/Y')}.";
+        }
+
+        // Próximo mes: el mismo cálculo que hace Membership::prepayNextCycle().
+        return "Pasa a vencer el {$membership->fecha_vencimiento->copy()->addMonthNoOverflow()->format('d/m/Y')}. Los créditos se reinician cuando empiece ese mes.";
     }
 
     /**
