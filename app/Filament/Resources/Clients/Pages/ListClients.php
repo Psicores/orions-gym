@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Clients\Pages;
 
 use App\Enums\ClientStatusEnum;
 use App\Enums\PaymentMethodEnum;
+use App\Filament\Resources\Clients\Actions\RemainderFields;
 use App\Filament\Resources\Clients\ClientResource;
 use App\Models\Client;
 use App\Models\Plan;
@@ -71,7 +72,8 @@ class ListClients extends ListRecords
      * Postcondiciones:
      * - El modal pide el plan, las fechas (por defecto, de hoy a dentro de un mes), el monto
      *   (sugiere el precio del plan según el medio: en efectivo, su precio en efectivo si lo
-     *   tiene) y el medio de pago (por defecto, efectivo).
+     *   tiene) y el medio de pago (por defecto, efectivo). Si el monto es menor al precio, pregunta
+     *   si el resto queda debiendo (y para cuándo) o es un descuento (ver RemainderFields).
      * - "Crear membresía": guarda la membresía en estado Entrenando (ver
      *   Client::startMembership()), registra el pago a nombre del usuario logueado (ver
      *   Client::registerPayment()), deja al cliente en Entrenando, avisa y abre su ficha.
@@ -161,8 +163,17 @@ class ListClients extends ListRecords
                     ->minValue(0.01)
                     // Máximo que entra en la columna decimal(10,2).
                     ->maxValue(99999999.99)
+                    // Avisa al servidor al salir del campo, para ver si queda un resto.
+                    ->live(onBlur: true)
                     // Obligatorio.
                     ->required(),
+                // Si paga menos que el precio del plan: qué pasa con el resto y cuándo lo paga.
+                ...RemainderFields::make(
+                    // El precio del plan elegido para el medio de pago (null si todavía no hay plan).
+                    total: fn (Get $get): ?string => Plan::query()->find($get('plan_id'))?->priceFor($get('metodo_pago')),
+                    // Es un mes nuevo: la diferencia puede ser un descuento.
+                    canDiscount: fn (): bool => true,
+                ),
                 // Medio de pago, como botones para elegir con un clic.
                 ToggleButtons::make('metodo_pago')
                     // Texto del campo.
@@ -215,7 +226,7 @@ class ListClients extends ListRecords
                         // Crea la membresía y pasa al cliente a Entrenando.
                         $membership = $client->startMembership($plan, Carbon::parse($data['fecha_inicio']), Carbon::parse($data['fecha_vencimiento']));
                         // Registra el pago de esa membresía a nombre del usuario logueado (monto como texto, para no perder centavos).
-                        $payment = $client->registerPayment($membership, (string) $data['monto'], $paymentMethod, $user);
+                        $payment = $client->registerPayment($membership, (string) $data['monto'], $paymentMethod, $user, saldoVence: isset($data['saldo_vence']) ? Carbon::parse($data['saldo_vence']) : null);
 
                         // Devuelve los dos registros creados.
                         return [$membership, $payment];
@@ -236,7 +247,9 @@ class ListClients extends ListRecords
                     // Título de la notificación.
                     ->title('Membresía creada y pago registrado')
                     // Detalle: plan, vencimiento, cobro y estado.
-                    ->body("{$plan->nombre} · vence {$membership->fecha_vencimiento->format('d/m/Y')} · {$amount} en ".mb_strtolower($payment->metodo_pago->getLabel()).". {$client->nombre} quedó en {$client->estado->getLabel()}.")
+                    ->body("{$plan->nombre} · vence {$membership->fecha_vencimiento->format('d/m/Y')} · {$amount} en ".mb_strtolower($payment->metodo_pago->getLabel()).". {$client->nombre} quedó en {$client->estado->getLabel()}."
+                        // Si pagó una parte, cuánto debe y para cuándo.
+                        .($membership->owesBalance() ? ' Debe '.Number::currency((float) $membership->saldo_pendiente, in: 'ARS', locale: 'es_AR')." para el {$membership->saldo_vence?->format('d/m/Y')}." : ''))
                     // Verde.
                     ->success()
                     // La muestra.

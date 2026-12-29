@@ -126,6 +126,13 @@
             </p>
         </section>
 
+        {{-- Si pagó la cuota en partes, lo que le falta y para cuándo quedó. No le impide entrar. --}}
+        @if ($client->pendingBalance() !== null)
+            <p class="mt-4 rounded-2xl border border-oxido/40 bg-oxido/10 px-4 py-3 text-sm text-niebla">
+                Te queda un saldo de <span class="font-semibold">$ {{ number_format((float) $client->pendingBalance(), 2, ',', '.') }}</span> de tu cuota{{ $client->owingMemberships->first()?->saldo_vence ? ', para el '.$client->owingMemberships->first()->saldo_vence->format('d/m/Y') : '' }}.
+            </p>
+        @endif
+
         @if ($membership->estado === MembershipStatusEnum::EnPausa)
             <p class="mt-4 rounded-2xl border border-oxido/40 bg-oxido/10 px-4 py-3 text-sm text-niebla">
                 Tu membresía está en pausa. Pasá por recepción para reactivarla.

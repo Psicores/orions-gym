@@ -36,7 +36,7 @@ class PaymentsRelationManager extends RelationManager
      *
      * Postcondiciones:
      * - Lista solo los pagos de ese cliente, del más nuevo al más viejo.
-     * - Muestra fecha y hora, monto en pesos, medio de pago, plan de la membresía (aunque el
+     * - Muestra fecha y hora, monto en pesos, concepto (cuota o saldo), medio de pago, plan de la membresía (aunque el
      *   plan esté dado de baja) y el usuario que lo cobró.
      * - Muestra al pie el total cobrado de los pagos listados.
      * - Permite filtrar por medio de pago.
@@ -78,6 +78,12 @@ class PaymentsRelationManager extends RelationManager
                             // Mismo formato en pesos.
                             ->money('ARS', locale: 'es_AR'),
                     ),
+                // Si pagó un mes o lo que debía.
+                TextColumn::make('concepto')
+                    // Encabezado de la columna.
+                    ->label('Concepto')
+                    // Etiqueta con nombre y color definidos en el enum.
+                    ->badge(),
                 // Cómo pagó.
                 TextColumn::make('metodo_pago')
                     // Encabezado de la columna.

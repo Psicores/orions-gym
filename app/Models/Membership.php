@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ClientStatusEnum;
 use App\Enums\MembershipStatusEnum;
+use App\Services\Kiosk\SaleQuote;
 use Carbon\CarbonInterface;
 use Database\Factories\MembershipFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -21,6 +22,9 @@ use InvalidArgumentException;
  *
  * Controla el acceso físico al gimnasio (estado) y las clases que le quedan
  * (creditos_disponibles), independientemente de si el cliente pagó.
+ *
+ * Si el socio paga la cuota en partes, saldo_pendiente es lo que le falta y saldo_vence la fecha en
+ * la que quedó en pagarlo. Deber un saldo no le impide entrar.
  */
 #[Fillable([
     'client_id',
@@ -30,11 +34,22 @@ use InvalidArgumentException;
     'fin_ciclo_actual',
     'estado',
     'creditos_disponibles',
+    'saldo_pendiente',
+    'saldo_vence',
 ])]
 class Membership extends Model
 {
     /** @use HasFactory<MembershipFactory> */
     use HasFactory;
+
+    /**
+     * Valores de una membresía nueva: no debe nada.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'saldo_pendiente' => 0,
+    ];
 
     /**
      * Registra los eventos del modelo: al crear una membresía sin créditos copia los del plan, y
@@ -52,6 +67,7 @@ class Membership extends Model
      * - Si plan_id no existe, la creación falla con ModelNotFoundException y no se guarda nada.
      * - Después de crear, editar o borrar una membresía (también al dar cortesía o renovar), el
      *   cliente queda con fecha_vencimiento recalculada (ver Client::syncFechaVencimiento()).
+     * - Una membresía guardada con saldo_pendiente en 0 queda sin saldo_vence.
      * - Los cambios masivos por consulta (como el comando de vencimientos, que solo cambia el
      *   estado a En pausa) no disparan estos eventos; no hace falta porque no cambian fechas
      *   ni cierran membresías.
@@ -70,6 +86,15 @@ class Membership extends Model
             $plan = Plan::withTrashed()->findOrFail($membership->plan_id);
             // Copia los créditos que otorga el plan como créditos iniciales de la membresía.
             $membership->creditos_disponibles = $plan->creditos_otorgados;
+        });
+
+        // Antes de guardar: sin saldo no hay fecha para pagarlo.
+        static::saving(function (Membership $membership): void {
+            // Saldada, o corregida a 0 desde el panel.
+            if ((float) $membership->saldo_pendiente <= 0) {
+                // Borra la fecha acordada.
+                $membership->saldo_vence = null;
+            }
         });
 
         // Después de guardar (crear o editar) una membresía, actualiza el vencimiento del cliente.
@@ -98,6 +123,7 @@ class Membership extends Model
      * - $membership->estado devuelve un caso de MembershipStatusEnum, y al asignarle un caso
      *   se guarda su valor de texto.
      * - creditos_disponibles se lee como int.
+     * - saldo_pendiente se lee como texto con 2 decimales y saldo_vence como Carbon o null.
      * - Si la base tiene un estado que no existe en el enum, leerlo lanza un ValueError.
      *
      * @return array<string, string>
@@ -112,6 +138,10 @@ class Membership extends Model
             'fecha_vencimiento' => 'date',
             // Último día del mes en curso si hay meses adelantados (null si no los hay).
             'fin_ciclo_actual' => 'date',
+            // Saldo como decimal exacto de 2 posiciones (plata: nunca float).
+            'saldo_pendiente' => 'decimal:2',
+            // Fecha acordada para pagar el saldo (null si no debe nada).
+            'saldo_vence' => 'date',
             // Estado como el enum MembershipStatusEnum en lugar de texto suelto.
             'estado' => MembershipStatusEnum::class,
             // Créditos restantes como número entero.
@@ -524,5 +554,145 @@ class Membership extends Model
             // El cliente pasa a Activo temporal: puede entrar aunque todavía no renovó.
             $this->client->update(['estado' => ClientStatusEnum::ActivoTemporal]);
         });
+    }
+
+    /**
+     * Filtra las membresías con un saldo por cobrar.
+     *
+     * Precondiciones:
+     * - Ninguna.
+     *
+     * Postcondiciones:
+     * - La consulta queda limitada a las membresías no vencidas con saldo_pendiente mayor a 0. Es la
+     *   misma regla de owesBalance(): cerrar una membresía (Vencida) da su saldo por perdido.
+     * - No ejecuta la consulta ni modifica datos.
+     *
+     * @param  Builder<Membership>  $query  Consulta de membresías.
+     */
+    #[Scope]
+    protected function owingBalance(Builder $query): void
+    {
+        // Las cerradas no admiten pagos: su saldo ya no se reclama.
+        $query->where('estado', '!=', MembershipStatusEnum::Vencida)
+            // Y falta pagar algo.
+            ->where('saldo_pendiente', '>', 0);
+    }
+
+    /**
+     * Indica si falta pagar una parte de la cuota.
+     *
+     * Precondiciones:
+     * - Ninguna.
+     *
+     * Postcondiciones:
+     * - Devuelve true si no está vencida y saldo_pendiente es mayor a 0.
+     * - No modifica datos.
+     */
+    public function owesBalance(): bool
+    {
+        // Abierta y con algo por pagar.
+        return $this->estado !== MembershipStatusEnum::Vencida && (float) $this->saldo_pendiente > 0;
+    }
+
+    /**
+     * Indica si un pago de cuota paga un mes que todavía no se empezó a cobrar.
+     *
+     * Solo en ese caso pagar menos que el precio del plan puede dejar un saldo: si el mes ya tenía
+     * pagos, lo que faltaba quedó anotado (o se decidió que era un descuento) en el primero.
+     *
+     * Precondiciones:
+     * - La membresía existe en la base. Se consulta antes de guardar el pago.
+     *
+     * Postcondiciones:
+     * - Devuelve true si el pago renueva (ciclo terminado), si adelanta el mes siguiente o si es el
+     *   primer pago de la membresía.
+     * - No modifica datos.
+     *
+     * @param  bool  $adelantaMes  true si paga el mes siguiente de una membresía en curso.
+     */
+    public function startsUnpaidMonth(bool $adelantaMes): bool
+    {
+        // Mes nuevo, mes adelantado o primer pago.
+        return $adelantaMes || $this->hasCompletedCycle() || ! $this->payments()->exists();
+    }
+
+    /**
+     * Anota lo que el socio queda debiendo de un mes que pagó en partes.
+     *
+     * La llama Client::registerPayment() con la diferencia entre el precio del plan y lo que pagó.
+     *
+     * Precondiciones:
+     * - $monto es un número mayor a 0 con hasta 2 decimales.
+     *
+     * Postcondiciones:
+     * - saldo_pendiente aumenta en $monto: si ya debía algo de un mes anterior, se suma.
+     * - saldo_vence queda en $vence, la última fecha acordada.
+     * - No cambia el estado, las fechas de la membresía ni los créditos.
+     * - Si el monto no es positivo, lanza la excepción y no guarda nada.
+     *
+     * @param  string  $monto  Lo que falta pagar.
+     * @param  CarbonInterface  $vence  Fecha en la que quedó en pagarlo.
+     *
+     * @throws InvalidArgumentException Si el monto no es positivo.
+     */
+    public function addBalance(string $monto, CarbonInterface $vence): void
+    {
+        // Lo que falta, en centavos para sumar sin errores de redondeo.
+        $cents = SaleQuote::toCents($monto);
+
+        // Sin nada que deber no hay saldo que anotar.
+        if ($cents <= 0) {
+            // Corta sin guardar nada.
+            throw new InvalidArgumentException('El saldo debe ser mayor a cero.');
+        }
+
+        // Suma el saldo y guarda la fecha acordada.
+        $this->update([
+            // Lo que ya debía más lo nuevo.
+            'saldo_pendiente' => SaleQuote::toAmount(SaleQuote::toCents($this->saldo_pendiente) + $cents),
+            // Cuándo quedó en pagarlo.
+            'saldo_vence' => $vence->toDateString(),
+        ]);
+    }
+
+    /**
+     * Descuenta del saldo lo que el socio acaba de pagar.
+     *
+     * La llama Client::registerBalancePayment().
+     *
+     * Precondiciones:
+     * - $monto es un número mayor a 0 y no supera saldo_pendiente.
+     *
+     * Postcondiciones:
+     * - saldo_pendiente baja en $monto.
+     * - Si queda en 0, saldo_vence = null (ver booted()). Si todavía debe, saldo_vence queda en
+     *   $vence o, si es null, en la fecha que ya tenía.
+     * - No cambia el estado, las fechas de la membresía ni los créditos: pagar un saldo no renueva.
+     * - Si el monto no es positivo o supera el saldo, lanza la excepción y no guarda nada.
+     *
+     * @param  string  $monto  Lo que pagó.
+     * @param  CarbonInterface|null  $vence  Nueva fecha para lo que siga faltando.
+     *
+     * @throws InvalidArgumentException Si el monto no es positivo o supera el saldo.
+     */
+    public function settleBalance(string $monto, ?CarbonInterface $vence = null): void
+    {
+        // Lo que pagó y lo que debía, en centavos.
+        $cents = SaleQuote::toCents($monto);
+        $owed = SaleQuote::toCents($this->saldo_pendiente);
+
+        // Pagar de más suele ser un error de tipeo, o un pago que incluye otro mes.
+        if ($cents <= 0 || $cents > $owed) {
+            // Corta sin guardar nada.
+            throw new InvalidArgumentException('El monto tiene que ser mayor a cero y no superar el saldo pendiente.');
+        }
+
+        // Baja el saldo.
+        $this->update([
+            // Lo que sigue faltando.
+            'saldo_pendiente' => SaleQuote::toAmount($owed - $cents),
+            // Fecha nueva, si se acordó otra.
+            'saldo_vence' => $vence?->toDateString() ?? $this->saldo_vence?->toDateString(),
+        ]);
     }
 }

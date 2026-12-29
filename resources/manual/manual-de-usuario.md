@@ -139,7 +139,7 @@ Todas las noches el sistema guarda una copia de los datos en Google Drive. Si un
 
 ### Lista "Para cobrar"
 
-Muestra a los clientes Entrenando, En pausa o Activo temporal cuyo vencimiento **ya pasó o cae en los próximos 7 días**, ordenados del más urgente al menos urgente.
+Muestra a los clientes Entrenando, En pausa o Activo temporal cuyo vencimiento **ya pasó o cae en los próximos 7 días**, y a los que **deben un saldo** de una cuota pagada en partes. Están ordenados del más urgente al menos urgente. La columna **Saldo** dice cuánto deben y para cuándo quedaron.
 
 - **Buscar:** por nombre, apellido o DNI.
 - **Clic en la fila:** abre la ficha del cliente.
@@ -340,7 +340,7 @@ Podés cobrar desde cuatro lugares; la ventana es la misma.
 1. Hacé clic en **Cobrar** o **Registrar pago**.
 2. Revisá la **Membresía**. Si el cliente tiene una sola, se muestra como dato. Si tiene varias, elegí a cuál corresponde el pago.
 3. Elegí el **Medio de pago**: Efectivo o Transferencia.
-4. Revisá el **Monto**. Viene sugerido y lo podés cambiar.
+4. Revisá el **Monto**. Viene sugerido y lo podés cambiar. Si escribís menos, te pregunta qué pasa con el resto (ver [Cobrar en partes](#cobrar-en-partes)).
 5. Hacé clic en **Registrar**.
 
 Queda guardado cuánto se cobró, con qué medio, la fecha y hora, y **quién lo cobró** (la cuenta con la que estás en el panel).
@@ -356,23 +356,45 @@ Al cambiar el medio de pago, el monto se vuelve a calcular. Si habías escrito u
 
 ### Qué pasa cuando registrás un pago
 
-El cliente pasa siempre a **Entrenando**. Lo que pasa con la membresía depende de cómo estaba.
+Al cobrar un mes, el cliente pasa a **Entrenando**. Lo que pasa con la membresía depende de cómo estaba.
 
 | Situación de la membresía al cobrar | Qué hace el pago |
 | --- | --- |
 | **Terminó su ciclo:** está En pausa, en Activo flex o su fecha ya pasó | **Inicia el mes nuevo:** queda Entrenando, con un mes de vigencia desde hoy y los créditos completos del plan |
 | **Sigue en su ciclo:** está Entrenando y todavía no venció | Depende del mes que paga. Ver [Cobrar por adelantado](#cobrar-por-adelantado) |
 
+Si lo que paga es un **saldo pendiente**, no cambia nada de esto: solo baja lo que debía.
+
+### Cobrar en partes
+
+El socio puede pagar una parte de la cuota hoy y el resto otro día.
+
+1. Al cobrar, escribí en **Monto** lo que paga hoy y salí del campo.
+2. Aparece cuánto falta para el precio del plan. Elegí:
+   - **Queda debiendo:** el resto se guarda como saldo. Poné **¿Cuándo paga el resto?** (viene cargada la semana que viene).
+   - **Es un descuento:** no queda debiendo nada.
+3. Hacé clic en **Registrar**.
+
+El socio tiene el mes completo y **puede entrenar igual** aunque deba una parte. El saldo se ve en su ficha, en la pestaña Membresías, en **Para cobrar** y en el portal del socio.
+
+**Cuando trae el resto**, tocá **Cobrar**: viene marcado **Saldo pendiente** con lo que debe. Si trae solo una parte, escribila y poné la fecha nueva.
+
+- El resto se calcula con el precio del medio de pago de la **primera parte**. Si pagó la primera en efectivo, el saldo es sobre el precio en efectivo, aunque después transfiera.
+- Pagar un saldo **no renueva** el mes. Si además paga el mes siguiente, registrá dos pagos.
+- Si renueva sin haber pagado el saldo, la deuda se conserva y se suma a la nueva.
+- Un administrador puede corregir o perdonar el saldo desde **Editar** en la membresía.
+- Si pasás la membresía a **Vencida**, su saldo se da por perdido y deja de aparecer.
+
 ### Cobrar por adelantado
 
-Si la membresía todavía no venció, al cobrar aparece **¿Qué mes paga?**:
+Si la membresía todavía no venció, al cobrar aparece **¿Qué paga?**:
 
 | Opción | Cuándo usarla | Qué hace |
 | --- | --- | --- |
 | **Próximo mes** | El socio paga la cuota que viene antes de vencer | Corre el vencimiento **un mes desde la fecha en que vencía**, así no pierde días |
-| **Mes en curso** | Es el primer pago de una membresía que creaste recién, o el resto de un pago en partes | Solo registra el pago. No cambia fechas ni créditos |
+| **Mes en curso** | Es el primer pago de una membresía que creaste recién | Solo registra el pago. No cambia fechas ni créditos |
 
-El sistema deja marcada la opción más probable y debajo muestra qué va a pasar con el vencimiento. **Revisala antes de confirmar**, sobre todo si el socio paga en partes.
+El sistema deja marcada la opción más probable y debajo muestra qué va a pasar con el vencimiento. **Revisala antes de confirmar.** Si el socio debe un saldo, en lugar de Mes en curso aparece **Saldo pendiente**.
 
 Con **Próximo mes**, el socio sigue usando los créditos que tiene hasta que termine su mes. Al empezar el nuevo se reinician solos a los del plan: no se suman los que sobraron ni se descuentan los que quedó debiendo. La ficha y el portal del socio muestran la fecha del reinicio.
 
@@ -396,6 +418,7 @@ El mensaje se elige solo según el vencimiento:
 | Situación | Mensaje |
 | --- | --- |
 | Vence hoy o más adelante | "¡Hola Ana! Te escribimos de Orions para recordarte que tu cuota vence el 30/11/2026…" |
+| No venció, pero debe un saldo | "¡Hola Ana! Te escribimos de Orions para recordarte que te queda un saldo de $ 20.000,00 de tu cuota (quedamos para el 05/01/2027)…" |
 | Ya venció | "¡Hola Ana! Te escribimos de Orions: tu cuota venció el 06/11/2026. Cuando puedas, pasá por recepción…" |
 | No tiene vencimiento | "¡Hola Ana! Te escribimos de Orions." |
 
@@ -724,7 +747,7 @@ Detalles que conviene saber:
 
 ### ¿Por qué un cliente que pagó sigue en "Para cobrar"?
 
-Porque al cobrarle quedó marcado **Mes en curso** y el vencimiento no se movió. Si en realidad pagó el mes que viene, editá la membresía y corré la **Fecha de vencimiento** un mes. Ver [Cobrar por adelantado](#cobrar-por-adelantado).
+Mirá la columna **Saldo**: si tiene un monto, pagó una parte y debe el resto. Si no, al cobrarle quedó marcado **Mes en curso** y el vencimiento no se movió. Si en realidad pagó el mes que viene, editá la membresía y corré la **Fecha de vencimiento** un mes. Ver [Cobrar por adelantado](#cobrar-por-adelantado).
 
 ### ¿Por qué el botón "Registrar pago" está gris?
 

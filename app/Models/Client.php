@@ -5,7 +5,9 @@ namespace App\Models;
 use App\Enums\ClientStatusEnum;
 use App\Enums\ConsentOriginEnum;
 use App\Enums\MembershipStatusEnum;
+use App\Enums\PaymentConceptEnum;
 use App\Enums\PaymentMethodEnum;
+use App\Services\Kiosk\SaleQuote;
 use Carbon\CarbonInterface;
 use Database\Factories\ClientFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -20,6 +22,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 use libphonenumber\PhoneNumberUtil;
@@ -255,15 +258,17 @@ class Client extends Authenticatable
      * Arma el mensaje del aviso por WhatsApp según el vencimiento del socio.
      *
      * Precondiciones:
-     * - config('gym.whatsapp') tiene los textos expiring, expired y general, y config('gym.name')
+     * - config('gym.whatsapp') tiene los textos expiring, expired, balance y general, y config('gym.name')
      *   el nombre del gimnasio.
      *
      * Postcondiciones:
      * - Sin fecha de vencimiento: el texto "general".
-     * - Con vencimiento hoy o más adelante: el texto "expiring" (recordatorio).
+     * - Con vencimiento hoy o más adelante y un saldo por pagar: el texto "balance".
+     * - Con vencimiento hoy o más adelante, sin saldo: el texto "expiring" (recordatorio).
      * - Con vencimiento anterior a hoy: el texto "expired" (cuota vencida).
      * - En el texto elegido, :nombre queda reemplazado por el nombre del socio, :gimnasio por el
-     *   nombre del gimnasio y :fecha por el vencimiento en formato dd/mm/aaaa.
+     *   nombre del gimnasio, :fecha por el vencimiento en formato dd/mm/aaaa, :saldo por lo que
+     *   debe en pesos y :vence_saldo por la fecha en la que quedó en pagarlo.
      * - No modifica nada.
      *
      * @return string Mensaje listo para enviar.
@@ -273,12 +278,17 @@ class Client extends Authenticatable
         // Vencimiento del socio (null si no tiene).
         $expiration = $this->fecha_vencimiento;
 
+        // Lo que quedó debiendo de una cuota pagada en partes (null si nada).
+        $balance = $this->pendingBalance();
+
         // Elige el texto según el vencimiento.
         $key = match (true) {
             // Sin vencimiento: saludo general.
             $expiration === null => 'general',
             // Ya venció (antes de hoy).
             $expiration->copy()->startOfDay()->isBefore(today()) => 'expired',
+            // Está al día con la fecha, pero le falta pagar una parte.
+            $balance !== null => 'balance',
             // Vence hoy o más adelante.
             default => 'expiring',
         };
@@ -291,6 +301,10 @@ class Client extends Authenticatable
             ':gimnasio' => (string) config('gym.name'),
             // Vencimiento en formato argentino (vacío si no tiene).
             ':fecha' => $expiration?->format('d/m/Y') ?? '',
+            // Lo que debe, en pesos (vacío si no debe nada).
+            ':saldo' => $balance === null ? '' : (string) Number::currency((float) $balance, in: 'ARS', locale: 'es_AR'),
+            // Fecha acordada para pagarlo.
+            ':vence_saldo' => $this->owingMemberships->first()?->saldo_vence?->format('d/m/Y') ?? '',
         ]);
     }
 
@@ -849,7 +863,8 @@ class Client extends Authenticatable
     /**
      * Registra un pago del cliente imputado a una de sus membresías.
      *
-     * Es el único punto de entrada para guardar pagos: hoy lo usa la acción "Registrar pago"
+     * Junto con registerBalancePayment() (que cobra lo que quedó debiendo) es el único punto de
+     * entrada para guardar pagos: hoy lo usa la acción "Registrar pago"
      * del panel (cobro manual), y el día que se sume una pasarela (por ejemplo Mercado Pago)
      * su webhook debería llamar a este mismo método con un nuevo caso de PaymentMethodEnum,
      * así las validaciones quedan en un solo lugar.
@@ -861,8 +876,8 @@ class Client extends Authenticatable
      * - $registradoPor es el usuario del staff que cobró (en el panel, el usuario logueado).
      *
      * Postcondiciones:
-     * - Se creó y devolvió un Payment con este cliente, la membresía, el monto, el medio,
-     *   fecha_pago = ahora y registrado_por_user_id = $registradoPor->id.
+     * - Se creó y devolvió un Payment de concepto Cuota con este cliente, la membresía, el monto,
+     *   el medio, fecha_pago = ahora y registrado_por_user_id = $registradoPor->id.
      * - El cliente queda en estado Entrenando (cuota al día), tanto en la base como en esta
      *   instancia del modelo.
      * - Si la membresía había terminado su ciclo (En pausa, Activo flex o con la fecha pasada;
@@ -873,7 +888,12 @@ class Client extends Authenticatable
      *   suma un mes desde su vencimiento; los créditos se reinician cuando empieza ese mes (ver
      *   Membership::prepayNextCycle()).
      * - Si sigue en su ciclo y $adelantaMes es false (el primer pago de una membresía nueva, o el
-     *   resto de un pago en partes), el pago no le cambia el estado, las fechas ni los créditos.
+     *   resto de un pago anterior a que existiera el saldo), el pago no le cambia el estado, las
+     *   fechas ni los créditos.
+     * - Pago en partes: si $saldoVence no es null, el pago abre un mes (ver
+     *   Membership::startsUnpaidMonth()) y es menor al precio del plan para ese medio, la diferencia
+     *   queda como saldo a pagar en esa fecha (ver Membership::addBalance()). El socio entrena igual.
+     * - Si $saldoVence es null, lo que falte para el precio del plan se toma como descuento.
      * - El pago, la renovación y el cambio de estado se guardan juntos: si uno falla, no queda ninguno.
      * - Si alguna precondición sobre la membresía o el monto no se cumple, lanza la excepción
      *   y no guarda nada.
@@ -883,11 +903,113 @@ class Client extends Authenticatable
      * @param  PaymentMethodEnum  $metodoPago  Medio con el que pagó.
      * @param  User  $registradoPor  Usuario que cobró.
      * @param  bool  $adelantaMes  true si paga el mes siguiente de una membresía en curso.
+     * @param  CarbonInterface|null  $saldoVence  Fecha para pagar lo que falta, si paga en partes.
      * @return Payment El pago recién guardado.
      *
      * @throws InvalidArgumentException Si la membresía es de otro cliente, está vencida o el monto no es positivo.
      */
-    public function registerPayment(Membership $membership, string $monto, PaymentMethodEnum $metodoPago, User $registradoPor, bool $adelantaMes = false): Payment
+    public function registerPayment(Membership $membership, string $monto, PaymentMethodEnum $metodoPago, User $registradoPor, bool $adelantaMes = false, ?CarbonInterface $saldoVence = null): Payment
+    {
+        // La membresía es suya, admite pagos y el monto es válido.
+        $this->assertCanPay($membership, $monto);
+
+        // Guarda el pago y el nuevo estado en una transacción: o se guardan los dos o ninguno.
+        return DB::transaction(function () use ($membership, $monto, $metodoPago, $registradoPor, $adelantaMes, $saldoVence): Payment {
+            // Si abre un mes; se mira antes de guardar, porque el pago y la renovación lo cambian.
+            $startsMonth = $membership->startsUnpaidMonth($adelantaMes);
+
+            // Guarda el pago del mes.
+            $payment = $this->storePayment($membership, $monto, PaymentConceptEnum::Cuota, $metodoPago, $registradoPor);
+
+            // Si la membresía ya había terminado su mes, este pago arranca el mes nuevo desde hoy.
+            if ($membership->hasCompletedCycle()) {
+                // Entrenando, un mes de vigencia y créditos del plan.
+                $membership->renewCycle(today());
+            } elseif ($adelantaMes) {
+                // Sigue en curso y paga el mes que viene: suma un mes desde el vencimiento.
+                $membership->prepayNextCycle();
+            }
+
+            // Lo que falta para el precio del plan con este medio de pago, en centavos.
+            $missing = SaleQuote::toCents($membership->plan->priceFor($metodoPago)) - SaleQuote::toCents($monto);
+
+            // Paga en partes: el resto queda anotado con la fecha acordada.
+            if ($saldoVence !== null && $startsMonth && $missing > 0) {
+                // Se suma a lo que ya debiera de antes.
+                $membership->addBalance(SaleQuote::toAmount($missing), $saldoVence);
+            }
+
+            // Si pagó, la cuota queda al día: pasa el cliente a Entrenando y lo guarda.
+            $this->update(['estado' => ClientStatusEnum::Entrenando]);
+            // Relee el cliente: la renovación pudo cambiarle la fecha de vencimiento.
+            $this->refresh();
+
+            // Devuelve el pago creado.
+            return $payment;
+        });
+    }
+
+    /**
+     * Registra el pago de lo que el cliente había quedado debiendo de una membresía.
+     *
+     * Precondiciones:
+     * - $membership pertenece a este cliente, no está vencida y tiene saldo_pendiente.
+     * - $monto es un número mayor a 0, con hasta 2 decimales, y no supera ese saldo.
+     * - $registradoPor es el usuario del staff que cobró.
+     *
+     * Postcondiciones:
+     * - Se creó y devolvió un Payment de concepto Saldo, con fecha_pago = ahora.
+     * - El saldo de la membresía baja en $monto. Si todavía debe, queda para $saldoVence (o para la
+     *   fecha que ya tenía); si no, queda sin fecha (ver Membership::settleBalance()).
+     * - No renueva: no cambia el estado, las fechas ni los créditos de la membresía, ni el estado del
+     *   cliente. Un socio En pausa que paga lo que debía sigue En pausa hasta pagar el mes nuevo.
+     * - El pago y el saldo se guardan juntos: si uno falla, no queda ninguno.
+     * - Si alguna precondición no se cumple, lanza la excepción y no guarda nada.
+     *
+     * @param  Membership  $membership  Membresía con saldo.
+     * @param  string  $monto  Monto cobrado, como texto decimal para no perder centavos.
+     * @param  PaymentMethodEnum  $metodoPago  Medio con el que pagó.
+     * @param  User  $registradoPor  Usuario que cobró.
+     * @param  CarbonInterface|null  $saldoVence  Nueva fecha, si paga solo una parte del saldo.
+     * @return Payment El pago recién guardado.
+     *
+     * @throws InvalidArgumentException Si la membresía es de otro cliente, está vencida, o el monto no es positivo o supera el saldo.
+     */
+    public function registerBalancePayment(Membership $membership, string $monto, PaymentMethodEnum $metodoPago, User $registradoPor, ?CarbonInterface $saldoVence = null): Payment
+    {
+        // La membresía es suya, admite pagos y el monto es válido.
+        $this->assertCanPay($membership, $monto);
+
+        // Guarda el pago y el saldo en una transacción: o se guardan los dos o ninguno.
+        return DB::transaction(function () use ($membership, $monto, $metodoPago, $registradoPor, $saldoVence): Payment {
+            // Bloquea la membresía para que dos cobros a la vez no descuenten el mismo saldo.
+            Membership::query()->whereKey($membership->getKey())->lockForUpdate()->first();
+            // Relee el saldo ya con el bloqueo tomado.
+            $membership->refresh();
+            // Descuenta lo que pagó; si supera el saldo, corta todo.
+            $membership->settleBalance($monto, $saldoVence);
+            // Olvida la lista de saldos que tuviera cargada: acaba de cambiar.
+            $this->unsetRelation('owingMemberships');
+
+            // Guarda y devuelve el pago.
+            return $this->storePayment($membership, $monto, PaymentConceptEnum::Saldo, $metodoPago, $registradoPor);
+        });
+    }
+
+    /**
+     * Valida lo que tienen en común todos los pagos, antes de guardar nada.
+     *
+     * Precondiciones:
+     * - El cliente existe en la base.
+     *
+     * Postcondiciones:
+     * - No devuelve nada si la membresía es de este cliente, admite pagos y el monto es un número
+     *   mayor a 0. Si no, lanza la excepción con el motivo.
+     * - No modifica datos.
+     *
+     * @throws InvalidArgumentException Si la membresía es de otro cliente, está vencida o el monto no es positivo.
+     */
+    private function assertCanPay(Membership $membership, string $monto): void
     {
         // Evita imputar el pago a la membresía de otra persona.
         if ($membership->client_id !== $this->id) {
@@ -906,40 +1028,71 @@ class Client extends Authenticatable
             // Corta sin guardar nada.
             throw new InvalidArgumentException('El monto debe ser mayor a cero.');
         }
+    }
 
-        // Guarda el pago y el nuevo estado en una transacción: o se guardan los dos o ninguno.
-        return DB::transaction(function () use ($membership, $monto, $metodoPago, $registradoPor, $adelantaMes): Payment {
-            // Crea el pago ya vinculado a este cliente (client_id lo completa la relación).
-            $payment = $this->payments()->create([
-                // Membresía a la que se imputa.
-                'membership_id' => $membership->id,
-                // Monto cobrado; el cast decimal:2 lo guarda con 2 decimales.
-                'monto' => $monto,
-                // Medio de pago; el cast del enum guarda su valor de texto.
-                'metodo_pago' => $metodoPago,
-                // Momento del cobro: ahora.
-                'fecha_pago' => now(),
-                // Quién cobró, para la rendición de caja.
-                'registrado_por_user_id' => $registradoPor->id,
-            ]);
+    /**
+     * Crea la fila del pago.
+     *
+     * Precondiciones:
+     * - Los datos ya se validaron con assertCanPay() y hay una transacción abierta.
+     *
+     * Postcondiciones:
+     * - Se creó y devolvió un Payment con esos datos y fecha_pago = ahora. No toca nada más.
+     */
+    private function storePayment(Membership $membership, string $monto, PaymentConceptEnum $concepto, PaymentMethodEnum $metodoPago, User $registradoPor): Payment
+    {
+        // Crea el pago ya vinculado a este cliente (client_id lo completa la relación).
+        return $this->payments()->create([
+            // Membresía a la que se imputa.
+            'membership_id' => $membership->id,
+            // Monto cobrado; el cast decimal:2 lo guarda con 2 decimales.
+            'monto' => $monto,
+            // Si paga un mes o un saldo.
+            'concepto' => $concepto,
+            // Medio de pago; el cast del enum guarda su valor de texto.
+            'metodo_pago' => $metodoPago,
+            // Momento del cobro: ahora.
+            'fecha_pago' => now(),
+            // Quién cobró, para la rendición de caja.
+            'registrado_por_user_id' => $registradoPor->id,
+        ]);
+    }
 
-            // Si la membresía ya había terminado su mes, este pago arranca el mes nuevo desde hoy.
-            if ($membership->hasCompletedCycle()) {
-                // Entrenando, un mes de vigencia y créditos del plan.
-                $membership->renewCycle(today());
-            } elseif ($adelantaMes) {
-                // Sigue en curso y paga el mes que viene: suma un mes desde el vencimiento.
-                $membership->prepayNextCycle();
-            }
+    /**
+     * Membresías abiertas del cliente con un saldo por cobrar, la de fecha más próxima primero.
+     *
+     * Precondiciones:
+     * - Existe la tabla memberships con la columna saldo_pendiente.
+     *
+     * Postcondiciones:
+     * - Devuelve la relación, sin ejecutar la consulta (ver Membership::owingBalance()).
+     * - No modifica datos.
+     *
+     * @return HasMany<Membership, $this>
+     */
+    public function owingMemberships(): HasMany
+    {
+        // Sus membresías con saldo, primero la que quedó en pagar antes.
+        return $this->memberships()->owingBalance()->orderBy('saldo_vence');
+    }
 
-            // Si pagó, la cuota queda al día: pasa el cliente a Entrenando y lo guarda.
-            $this->update(['estado' => ClientStatusEnum::Entrenando]);
-            // Relee el cliente: la renovación pudo cambiarle la fecha de vencimiento.
-            $this->refresh();
+    /**
+     * Total que el cliente quedó debiendo de cuotas pagadas en partes.
+     *
+     * Precondiciones:
+     * - Ninguna. En listados conviene cargar antes la relación owingMemberships.
+     *
+     * Postcondiciones:
+     * - Devuelve el total con 2 decimales (por ejemplo "20000.00"), o null si no debe nada.
+     * - No modifica datos.
+     */
+    public function pendingBalance(): ?string
+    {
+        // Suma en centavos, para no arrastrar errores de redondeo.
+        $cents = $this->owingMemberships->sum(fn (Membership $membership): int => SaleQuote::toCents($membership->saldo_pendiente));
 
-            // Devuelve el pago creado.
-            return $payment;
-        });
+        // Sin deuda no hay monto que mostrar.
+        return $cents > 0 ? SaleQuote::toAmount($cents) : null;
     }
 
     /**

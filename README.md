@@ -42,7 +42,7 @@ Muestra tres contadores:
   próximos siete días.
 
 Debajo está **Para cobrar**: los clientes cuyo vencimiento ya pasó o cae en los próximos siete
-días. Desde cada fila se abre la ficha o se inicia el cobro.
+días, y los que deben un saldo de una cuota pagada en partes. Desde cada fila se abre la ficha o se inicia el cobro.
 
 ### Clientes
 
@@ -95,14 +95,19 @@ plan y vence un mes después del inicio.
 se puede cambiar: en efectivo es el precio en efectivo del plan (si lo tiene cargado) y con otro
 medio el precio normal. Al cambiar el medio, el monto se vuelve a calcular. Queda guardado quién cobró y cuándo.
 
-- El cobro deja al cliente en **Entrenando**.
+- El cobro de un mes deja al cliente en **Entrenando**.
 - Si la membresía ya había terminado su ciclo (En pausa, Activo flex o con la fecha pasada), el
   pago **inicia el mes nuevo**: un mes de vigencia desde el día del pago y los créditos del plan.
   No se arrastran los créditos que sobraron ni los que quedó debiendo.
-- Si la membresía todavía está en su ciclo, el cobro pregunta **¿Qué mes paga?**
+- Si la membresía todavía está en su ciclo, el cobro pregunta **¿Qué paga?**
   - **Mes en curso:** el pago no cambia fechas ni créditos.
   - **Próximo mes:** suma un mes desde el vencimiento. Los créditos se reinician cuando empieza ese
     mes, sin arrastrar el saldo.
+- **Pago en partes:** si el monto es menor al precio del plan, pregunta si el resto **queda debiendo**
+  (y para cuándo) o **es un descuento**. Lo que debe se guarda en `memberships.saldo_pendiente` y
+  `saldo_vence`, y no le impide entrar.
+- **Saldo pendiente:** el próximo cobro lo ofrece primero. Pagarlo baja la deuda, pero no renueva: se
+  guarda con `payments.concepto = saldo`, que la recarga de la madrugada ignora.
 - Los pagos no se pueden editar ni borrar desde el panel.
 
 ### Dar cortesía
@@ -229,7 +234,7 @@ Dos comandos corren solos todas las madrugadas (hora argentina):
 | Hora | Comando | Qué hace |
 | --- | --- | --- |
 | 01:00 | `memberships:update-completed-cycles` | Pasa a **En pausa** las membresías **Entrenando** cuya fecha de vencimiento es anterior a hoy, y al cliente si ninguna otra membresía le permite entrar. No toca las que están en **Activo flex**. |
-| 01:05 | `memberships:renew-credits` | Inicia los meses pagados por adelantado: reinicia los créditos cuando termina el mes en curso. Además es la red de seguridad: inicia el mes nuevo en las membresías con el ciclo terminado que tienen un pago posterior a su vencimiento y quedaron sin renovar. |
+| 01:05 | `memberships:renew-credits` | Inicia los meses pagados por adelantado: reinicia los créditos cuando termina el mes en curso. Además es la red de seguridad: inicia el mes nuevo en las membresías con el ciclo terminado que tienen un pago de cuota posterior a su vencimiento y quedaron sin renovar. |
 
 Se pueden correr a mano y correrlos de más no cambia nada. Para que corran solos hay que activar
 el cron en el servidor (ver [Despliegue en Hostinger](#despliegue-en-hostinger)).

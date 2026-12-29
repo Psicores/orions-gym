@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Enums\MembershipStatusEnum;
+use App\Enums\PaymentConceptEnum;
 use App\Models\Membership;
 use App\Models\Payment;
 use Illuminate\Console\Attributes\Description;
@@ -35,7 +36,7 @@ class RenewMonthlyCredits extends Command
      *
      * Postcondiciones:
      * - Toda membresía con el ciclo terminado (ver Membership::completedCycle()) que tiene un
-     *   pago hecho después de su fecha de vencimiento inicia un ciclo nuevo desde el día de ese
+     *   pago de cuota (no de saldo) hecho después de su fecha de vencimiento inicia un ciclo nuevo desde el día de ese
      *   pago: Entrenando, un mes de vigencia y creditos_disponibles = los del plan (ver
      *   Membership::renewCycle()). Vale para todos los planes, limitados o libres.
      * - Toda membresía abierta y sin vencer cuyo mes en curso terminó antes de hoy, con el siguiente
@@ -57,13 +58,15 @@ class RenewMonthlyCredits extends Command
             ->completedCycle()
             // Con algún pago hecho después del día de vencimiento (un pago de ese mismo día no cuenta).
             ->whereHas('payments', fn (Builder $query): Builder => $query
+                // Solo pagos de cuota: cancelar un saldo viejo no paga un mes nuevo.
+                ->where('payments.concepto', PaymentConceptEnum::Cuota)
                 ->whereRaw('date(payments.fecha_pago) > date(memberships.fecha_vencimiento)'))
             // Recorre por id para no saltear filas mientras se van modificando.
             ->chunkById(100, function (Collection $memberships) use (&$renewed): void {
                 // Renueva cada una.
                 foreach ($memberships as $membership) {
-                    /** @var Payment $payment Último pago de la membresía: el que abona el mes nuevo. */
-                    $payment = $membership->payments()->latest('fecha_pago')->first();
+                    /** @var Payment $payment Último pago de cuota de la membresía: el que abona el mes nuevo. */
+                    $payment = $membership->payments()->where('concepto', PaymentConceptEnum::Cuota)->latest('fecha_pago')->first();
 
                     // El mes nuevo arranca el día en que pagó.
                     $membership->renewCycle($payment->fecha_pago);
