@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Clients\Actions;
 use App\Services\Kiosk\SaleQuote;
 use Closure;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Field;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Utilities\Get;
@@ -32,9 +33,11 @@ final class RemainderFields
      * Arma los dos campos.
      *
      * Precondiciones:
-     * - $total recibe el Get del formulario y devuelve cuánto habría que pagar para no deber nada,
+     * - $total y $canDiscount pueden pedir lo mismo que cualquier closure de un campo de Filament (Get
+     *   $get, el registro, etc.).
+     * - $total devuelve cuánto habría que pagar para no deber nada,
      *   o null si ese pago no puede dejar resto.
-     * - $canDiscount recibe el Get y dice si se puede elegir que la diferencia sea un descuento. Al
+     * - $canDiscount dice si se puede elegir que la diferencia sea un descuento. Al
      *   cobrar un saldo no: lo que falta se sigue debiendo.
      *
      * Postcondiciones:
@@ -42,21 +45,21 @@ final class RemainderFields
      * - "saldo_vence" llega en los datos del formulario únicamente si queda debiendo: si no está,
      *   no hay saldo que anotar.
      *
-     * @param  Closure(Get): ?string  $total
-     * @param  Closure(Get): bool  $canDiscount
+     * @param  Closure(mixed...): ?string  $total
+     * @param  Closure(mixed...): bool  $canDiscount
      * @return array<Component>
      */
     public static function make(Closure $total, Closure $canDiscount): array
     {
         // Lo que falta pagar con el monto escrito, en centavos (0 si no falta nada).
-        $missing = fn (Get $get): int => self::missingCents($total($get), $get('monto'));
+        $missing = fn (Field $component, Get $get): int => self::missingCents($component->evaluate($total), $get('monto'));
 
         // Devuelve los campos en orden.
         return [
             // Qué pasa con la diferencia.
             ToggleButtons::make('resto')
                 // Dice cuánto falta.
-                ->label(fn (Get $get): string => 'Faltan '.self::money($missing($get)))
+                ->label(fn (Field $component, Get $get): string => 'Faltan '.self::money($missing($component, $get)))
                 // Las dos posibilidades.
                 ->options([self::OWES => 'Queda debiendo', self::DISCOUNT => 'Es un descuento'])
                 // Lo habitual es el pago en partes.
@@ -68,13 +71,13 @@ final class RemainderFields
                 // Avisa al servidor apenas cambia, para mostrar u ocultar la fecha.
                 ->live()
                 // Solo si falta algo y la diferencia puede ser un descuento.
-                ->visible(fn (Get $get): bool => $missing($get) > 0 && $canDiscount($get)),
+                ->visible(fn (Field $component, Get $get): bool => $missing($component, $get) > 0 && $component->evaluate($canDiscount)),
             // Cuándo paga lo que falta.
             DatePicker::make('saldo_vence')
                 // Texto del campo.
                 ->label('¿Cuándo paga el resto?')
                 // Dice cuánto va a quedar debiendo.
-                ->helperText(fn (Get $get): string => 'Queda debiendo '.self::money($missing($get)).'. Puede entrenar igual.')
+                ->helperText(fn (Field $component, Get $get): string => 'Queda debiendo '.self::money($missing($component, $get)).'. Puede entrenar igual.')
                 // Propone la semana que viene.
                 ->default(self::defaultDueDate())
                 // No puede ser una fecha pasada.
@@ -82,7 +85,7 @@ final class RemainderFields
                 // Obligatoria cuando se muestra.
                 ->required()
                 // Solo si queda debiendo.
-                ->visible(fn (Get $get): bool => $missing($get) > 0 && (! $canDiscount($get) || $get('resto') === self::OWES)),
+                ->visible(fn (Field $component, Get $get): bool => $missing($component, $get) > 0 && (! $component->evaluate($canDiscount) || $get('resto') === self::OWES)),
         ];
     }
 

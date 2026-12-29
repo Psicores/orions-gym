@@ -429,7 +429,25 @@ El mensaje se elige solo según el vencimiento:
 
 ### Si un pago se cargó mal
 
-Los pagos **no se pueden editar ni borrar** desde el panel: es intencional, para que el historial de cobros sea confiable. Si te equivocaste de monto o de cliente, anotalo y avisale al administrador del sistema para que lo corrija.
+Lo arregla un **administrador** desde la ficha del cliente, pestaña **Pagos**. Un profe no ve estos botones: tiene que avisarle. Los pagos nunca se borran: el equivocado queda tachado, con quién lo cambió, cuándo y por qué.
+
+| Qué pasó | Botón | Qué hace |
+| --- | --- | --- |
+| El monto o el medio están mal | **Corregir** | Reemplaza el pago por uno con los datos correctos, la misma fecha y quien lo cobró. Ajusta el saldo. No cambia el vencimiento ni los créditos |
+| El pago era de otro socio, o se cobró dos veces | **Anular** | El pago deja de sumar y la membresía vuelve a como estaba antes de cobrarlo |
+
+Los dos piden un **motivo** y no se pueden deshacer. **Ingresos** se corrige en el día del cobro, así que puede cambiar una caja que ya rendiste.
+
+**Si era de otro socio:** anulalo y después registrá el pago en la ficha del socio correcto. Ese pago nuevo queda con la fecha en que lo cargás.
+
+**Cuando la membresía no puede volver atrás.** El pago se anula igual, pero la ventana te avisa antes de confirmar que tenés que revisar a mano el vencimiento, los créditos, el estado y el saldo. Pasa si:
+
+- El pago renovó el mes y el socio ya entró.
+- La membresía cambió después: otro pago, una edición o el cierre de la madrugada. Si hay varios pagos mal cargados, anulá primero el último.
+- El socio ya pagó parte del saldo que había dejado ese pago.
+- Es un pago cargado antes de que existiera esta función.
+
+Si la membresía se creó junto con el pago, al anularlo queda habilitada y sin pagos. Si no corresponde, pasala a **Vencida**.
 
 ## Ingresos
 
@@ -801,6 +819,7 @@ Las cuentas del personal se manejan desde **Admin del sitio → Personal**, que 
 | Parte del panel | Profe | Administrador |
 | --- | --- | --- |
 | Inicio, clientes, cobros, membresías y cortesías | Sí | Sí |
+| Corregir y anular pagos, y corregir un saldo | No | Sí |
 | QR de ingreso | Sí | Sí |
 | Planes y anuncios | Sí | Sí |
 | Secciones de la página pública (Portada, Comunidad, Horarios, Opiniones) | No | Sí |

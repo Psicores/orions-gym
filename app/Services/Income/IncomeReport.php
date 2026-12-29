@@ -16,7 +16,8 @@ use Illuminate\Support\Collection;
  * Ingresos consolidados: cuotas y kiosco juntos, para rendir la caja sin abrirla ni cerrarla.
  *
  * Las tablas siguen separadas (payments para cuotas, sale_payments para el kiosco); este reporte
- * las lee juntas. Del kiosco cuenta solo lo aprobado de ventas no anuladas.
+ * las lee juntas. De las cuotas cuenta los pagos no anulados; del
+ * kiosco, solo lo aprobado de ventas no anuladas.
  */
 class IncomeReport
 {
@@ -28,7 +29,7 @@ class IncomeReport
      *   23:59:59 de $to).
      *
      * Postcondiciones:
-     * - Devuelve los pagos de cuotas (por fecha_pago) y los cobros aprobados del kiosco de ventas
+     * - Devuelve los pagos de cuotas no anulados (por fecha_pago) y los cobros aprobados del kiosco de ventas
      *   no anuladas (por pagado_at), de todos o solo de $userId. No modifica nada.
      *
      * @param  CarbonInterface  $from  Primer día.
@@ -44,6 +45,8 @@ class IncomeReport
 
         // Cuotas.
         $cuotas = Payment::query()
+            // Sin los pagos anulados.
+            ->active()
             ->with(['client', 'registradoPor'])
             ->whereBetween('fecha_pago', [$start, $end])
             ->when($userId !== null, fn (Builder $query): Builder => $query->where('registrado_por_user_id', $userId))

@@ -108,7 +108,10 @@ medio el precio normal. Al cambiar el medio, el monto se vuelve a calcular. Qued
   `saldo_vence`, y no le impide entrar.
 - **Saldo pendiente:** el próximo cobro lo ofrece primero. Pagarlo baja la deuda, pero no renueva: se
   guarda con `payments.concepto = saldo`, que la recarga de la madrugada ignora.
-- Los pagos no se pueden editar ni borrar desde el panel.
+- Los pagos no se editan ni se borran. En la pestaña **Pagos**, un administrador puede **Corregir** (monto
+  o medio: lo reemplaza por otro con la misma fecha) o **Anular** (deshace lo que cambió en la
+  membresía, si todavía se puede). El original queda tachado, con el motivo, y no suma. Ver
+  `PaymentCorrectionService`; toda consulta que sume pagos tiene que usar `Payment::active()`.
 
 ### Dar cortesía
 

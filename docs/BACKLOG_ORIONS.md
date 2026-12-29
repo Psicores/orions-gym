@@ -10,7 +10,7 @@ que hay en esta carpeta es vieja: no usarla para saber qué falta.
 | ID | Tarea | Prioridad | Días | Estado |
 | --- | --- | --- | --- | --- |
 | ORI-01 | Pago adelantado | P0 | — | Hecha en `feature/pago-adelantado`; falta revisar, unir a `master` y desplegar |
-| ORI-02 | Anular o corregir un pago de cuota | P0 | Sin estimar | Pendiente, con decisiones por tomar |
+| ORI-02 | Anular o corregir un pago de cuota | P0 | — | Hecha en `feature/anular-pagos`; falta revisar, unir a `master` y desplegar |
 | ORI-03 | `demo:remove` también borra el kiosco de ejemplo | P0 | 0,5 | Pendiente |
 | ORI-04 | Congelar la membresía | P1 | 1–2 | Pendiente, con decisiones por tomar |
 | ORI-05 | Tablero del dueño | P1 | 3–4 | Pendiente |
@@ -32,7 +32,7 @@ plantilla: no repetirlo acá.
 
 ```bash
 git clone git@github.com:Psicores/orions-gym.git && cd orions-gym
-git switch feature/pago-en-partes       # incluye pago adelantado; hasta que esté en master
+git switch feature/anular-pagos         # incluye pago adelantado y en partes; hasta que esté en master
 composer install && npm install
 cp .env.example .env && php artisan key:generate   # completar base de datos y ADMIN_*
 php artisan migrate && php artisan db:seed
@@ -95,40 +95,22 @@ ignora.
 
 ## ORI-02 · Anular o corregir un pago de cuota · P0
 
-**Problema.** Un pago mal cargado (monto, medio o socio) no se puede corregir desde el panel y queda sumado
-en Ingresos.
+**Hecho.** Pestaña Pagos de la ficha, solo administradores, con motivo. Lo resuelve
+`PaymentCorrectionService`:
 
-**Propuesta.** Copiar el criterio del kiosco (`SaleService::void()` y `SalePolicy`): el pago no se borra, se
-anula con motivo, quién y cuándo. Corregir es anular y cobrar de nuevo.
+- **Corregir** (monto o medio) anula el original y crea otro con la misma fecha y quien lo cobró. Ajusta el
+  saldo; no toca fechas ni créditos.
+- **Anular** deshace solo lo que ese pago cambió. Cada pago guarda la membresía antes y después
+  (`membresia_antes`, `membresia_despues`). Si el mes ya se usó o algo cambió después, anula igual y avisa
+  que la membresía se revisa a mano.
+- Los pagos anteriores a esta función no tienen ese registro: siempre se revisan a mano.
 
-**Decisiones por tomar:**
+**Falta:**
 
-1. ¿Al anular se deshace lo que hizo el pago (vencimiento, créditos y estado)? Recomendado: sí. Hoy el pago
-   no guarda qué cambió, así que habría que registrar cómo estaba la membresía antes.
-2. ¿Qué pasa con los pagos viejos, sin ese registro, o si hubo cambios después? Recomendado: anular el pago
-   y avisar que las fechas se corrigen a mano.
-3. ¿Quién puede anular? Recomendado: solo administradores, como en el kiosco.
-
-**Archivos:**
-
-- Migración nueva en `payments`: `anulado_at`, `anulado_por_user_id`, `motivo_anulacion` y el estado previo
-  de la membresía.
-- `app/Models/Payment.php`, `app/Models/Client.php` (junto a `registerPayment()`) y una política de pagos.
-- `PaymentsRelationManager`: botón Anular, y los anulados fuera del total.
-
-**Con el pago en partes (ORI-10):** anular un pago de saldo tiene que devolver ese monto a
-`saldo_pendiente`, y anular el que dejó un saldo tiene que quitarlo.
-
-**Tienen que ignorar los pagos anulados:** `IncomeReport::entries()`, `Client::latestPayment()`,
-`Membership::suggestsPrepayment()`, `RenewMonthlyCredits` (el filtro y el último pago) y el historial del
-portal (`MemberHistory`). El bloqueo para borrar membresías con pagos tiene que seguir contándolos.
-
-**Aceptación:**
-
-- Un pago anulado no suma en Ingresos y se ve como anulado en la ficha.
-- Anular una renovación recién cobrada deja la membresía y al cliente como estaban.
-- Un pago anulado no vuelve a renovar la membresía de madrugada.
-- No se puede anular dos veces ni sin motivo, y un profe no puede anular.
+- [ ] Probarlo a mano en el panel.
+- [ ] Unir a `master` y subir, junto con ORI-01 y ORI-10, y correr `php artisan migrate --force` apenas se
+      publique.
+- [ ] Copiarlo a `gym-plantilla` (allá es BAS-04).
 
 ## ORI-03 · `demo:remove` también borra el kiosco de ejemplo · P0
 
@@ -171,8 +153,8 @@ pico según las asistencias, planes más vendidos y comparación con el mes ante
 (`AdminOnly`).
 
 **Antes de empezar:** definir qué cuenta como baja y como renovación. La renovación actualiza la misma
-membresía y no guarda los ciclos anteriores, así que hay que calcularla con los pagos. Conviene hacer antes
-ORI-02, para no contar pagos anulados.
+membresía y no guarda los ciclos anteriores, así que hay que calcularla con los pagos. Usar `Payment::active()`,
+para no contar pagos anulados.
 
 ## Ideas (ORI-06, ORI-07 y ORI-09)
 

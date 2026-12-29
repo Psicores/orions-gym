@@ -47,6 +47,8 @@ class MemberHistory extends Component
         return view('livewire.member-history', [
             // Pagos del socio con el plan que abonó cada uno, del más reciente al más antiguo.
             'payments' => $client->payments()
+                // Los anulados son un error de carga: al socio no se le muestran.
+                ->active()
                 ->with('membership.plan')
                 ->latest('fecha_pago')
                 ->latest('id')

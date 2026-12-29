@@ -849,7 +849,8 @@ class Client extends Authenticatable
      *
      * Postcondiciones:
      * - Devuelve la relación "un cliente tiene un último pago", sin ejecutar la consulta.
-     * - $client->latestPayment es el pago con fecha_pago más reciente, o null si nunca pagó.
+     * - $client->latestPayment es el pago vigente (no anulado) con fecha_pago más reciente, o null
+     *   si no tiene.
      * - No modifica datos.
      *
      * @return HasOne<Payment, $this>
@@ -857,7 +858,12 @@ class Client extends Authenticatable
     public function latestPayment(): HasOne
     {
         // Entre los pagos del cliente, se queda con el de fecha de pago más reciente.
-        return $this->hasOne(Payment::class)->latestOfMany('fecha_pago');
+        return $this->hasOne(Payment::class)->ofMany(
+            // La fecha más alta y, si empatan, el id más alto.
+            ['fecha_pago' => 'max', 'id' => 'max'],
+            // Los anulados no cuentan.
+            fn (Builder $query) => $query->whereNull('anulado_at'),
+        );
     }
 
     /**
@@ -894,6 +900,8 @@ class Client extends Authenticatable
      *   Membership::startsUnpaidMonth()) y es menor al precio del plan para ese medio, la diferencia
      *   queda como saldo a pagar en esa fecha (ver Membership::addBalance()). El socio entrena igual.
      * - Si $saldoVence es null, lo que falte para el precio del plan se toma como descuento.
+     * - El pago guarda cómo estaban la membresía y el cliente antes y después, para poder anularlo o
+     *   corregirlo (ver PaymentCorrectionService).
      * - El pago, la renovación y el cambio de estado se guardan juntos: si uno falla, no queda ninguno.
      * - Si alguna precondición sobre la membresía o el monto no se cumple, lanza la excepción
      *   y no guarda nada.
@@ -915,6 +923,8 @@ class Client extends Authenticatable
 
         // Guarda el pago y el nuevo estado en una transacción: o se guardan los dos o ninguno.
         return DB::transaction(function () use ($membership, $monto, $metodoPago, $registradoPor, $adelantaMes, $saldoVence): Payment {
+            // Cómo está todo antes del cobro, por si hay que anularlo.
+            $before = $membership->paymentSnapshot();
             // Si abre un mes; se mira antes de guardar, porque el pago y la renovación lo cambian.
             $startsMonth = $membership->startsUnpaidMonth($adelantaMes);
 
@@ -930,8 +940,10 @@ class Client extends Authenticatable
                 $membership->prepayNextCycle();
             }
 
-            // Lo que falta para el precio del plan con este medio de pago, en centavos.
-            $missing = SaleQuote::toCents($membership->plan->priceFor($metodoPago)) - SaleQuote::toCents($monto);
+            // Precio del plan con este medio de pago.
+            $price = $membership->plan->priceFor($metodoPago);
+            // Lo que falta para ese precio, en centavos.
+            $missing = SaleQuote::toCents($price) - SaleQuote::toCents($monto);
 
             // Paga en partes: el resto queda anotado con la fecha acordada.
             if ($saldoVence !== null && $startsMonth && $missing > 0) {
@@ -943,6 +955,13 @@ class Client extends Authenticatable
             $this->update(['estado' => ClientStatusEnum::Entrenando]);
             // Relee el cliente: la renovación pudo cambiarle la fecha de vencimiento.
             $this->refresh();
+
+            // Guarda en el pago qué cambió y, si abrió un mes, cuánto correspondía pagar.
+            $payment->update([
+                'monto_esperado' => $startsMonth ? $price : null,
+                'membresia_antes' => $before,
+                'membresia_despues' => $membership->paymentSnapshot(),
+            ]);
 
             // Devuelve el pago creado.
             return $payment;
@@ -986,13 +1005,20 @@ class Client extends Authenticatable
             Membership::query()->whereKey($membership->getKey())->lockForUpdate()->first();
             // Relee el saldo ya con el bloqueo tomado.
             $membership->refresh();
+            // Cómo está todo antes del cobro, por si hay que anularlo.
+            $before = $membership->paymentSnapshot();
             // Descuenta lo que pagó; si supera el saldo, corta todo.
             $membership->settleBalance($monto, $saldoVence);
             // Olvida la lista de saldos que tuviera cargada: acaba de cambiar.
             $this->unsetRelation('owingMemberships');
 
-            // Guarda y devuelve el pago.
-            return $this->storePayment($membership, $monto, PaymentConceptEnum::Saldo, $metodoPago, $registradoPor);
+            // Guarda el pago.
+            $payment = $this->storePayment($membership, $monto, PaymentConceptEnum::Saldo, $metodoPago, $registradoPor);
+            // Con lo que cambió en la membresía.
+            $payment->update(['membresia_antes' => $before, 'membresia_despues' => $membership->paymentSnapshot()]);
+
+            // Devuelve el pago creado.
+            return $payment;
         });
     }
 

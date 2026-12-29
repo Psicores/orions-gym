@@ -517,7 +517,7 @@ class Membership extends Model
         }
 
         // Está por vencer, o el mes en curso ya se cobró.
-        return $this->fecha_vencimiento->lessThanOrEqualTo(today()->addDays(7)) || $this->payments()->exists();
+        return $this->fecha_vencimiento->lessThanOrEqualTo(today()->addDays(7)) || $this->payments()->active()->exists();
     }
 
     /**
@@ -605,7 +605,7 @@ class Membership extends Model
      *
      * Postcondiciones:
      * - Devuelve true si el pago renueva (ciclo terminado), si adelanta el mes siguiente o si es el
-     *   primer pago de la membresía.
+     *   primer pago vigente de la membresía.
      * - No modifica datos.
      *
      * @param  bool  $adelantaMes  true si paga el mes siguiente de una membresía en curso.
@@ -613,7 +613,7 @@ class Membership extends Model
     public function startsUnpaidMonth(bool $adelantaMes): bool
     {
         // Mes nuevo, mes adelantado o primer pago.
-        return $adelantaMes || $this->hasCompletedCycle() || ! $this->payments()->exists();
+        return $adelantaMes || $this->hasCompletedCycle() || ! $this->payments()->active()->exists();
     }
 
     /**
@@ -694,5 +694,43 @@ class Membership extends Model
             // Fecha nueva, si se acordó otra.
             'saldo_vence' => $vence?->toDateString() ?? $this->saldo_vence?->toDateString(),
         ]);
+    }
+
+    /**
+     * Foto de lo que un cobro puede cambiar en la membresía y en el cliente.
+     *
+     * Se guarda en cada pago, antes y después, para poder deshacerlo si se anula (ver
+     * PaymentCorrectionService).
+     *
+     * Precondiciones:
+     * - La membresía existe en la base.
+     *
+     * Postcondiciones:
+     * - Devuelve los valores que están guardados en la base, no los que tenga esta instancia, en
+     *   tipos que se guardan igual en JSON (textos, enteros o null).
+     * - No modifica datos.
+     *
+     * @return array{fecha_inicio: string, fecha_vencimiento: string, fin_ciclo_actual: string|null, estado: string, creditos_disponibles: int, saldo_pendiente: string, saldo_vence: string|null, cliente_estado: string}
+     */
+    public function paymentSnapshot(): array
+    {
+        // Relee la membresía y su cliente (aunque esté dado de baja).
+        $current = static::query()->with('client')->findOrFail($this->getKey());
+
+        // Devuelve los datos con el nombre de su columna.
+        return [
+            // Período.
+            'fecha_inicio' => $current->fecha_inicio->toDateString(),
+            'fecha_vencimiento' => $current->fecha_vencimiento->toDateString(),
+            'fin_ciclo_actual' => $current->fin_ciclo_actual?->toDateString(),
+            // Acceso y créditos.
+            'estado' => $current->estado->value,
+            'creditos_disponibles' => $current->creditos_disponibles,
+            // Lo que debe.
+            'saldo_pendiente' => $current->saldo_pendiente,
+            'saldo_vence' => $current->saldo_vence?->toDateString(),
+            // Estado del cliente.
+            'cliente_estado' => $current->client->estado->value,
+        ];
     }
 }
