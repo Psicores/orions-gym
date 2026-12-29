@@ -7,13 +7,15 @@ use App\Filament\Resources\Clients\Actions\RegisterPaymentAction;
 use App\Filament\Resources\Clients\Actions\WhatsAppNoticeAction;
 use App\Filament\Resources\Clients\ClientResource;
 use App\Models\Client;
+use App\Models\Membership;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Lista "Para cobrar" del inicio: clientes con la cuota vencida o por vencer, con el botón
+ * Lista "Para cobrar" del inicio: clientes con la cuota vencida o por vencer, o que quedaron
+ * debiendo una parte, con el botón
  * de cobro en cada fila.
  *
  * Solo lee datos que ya existen; el cobro usa la misma acción que el resto del panel.
@@ -36,9 +38,11 @@ class ClientsToCollect extends TableWidget
      * Postcondiciones:
      * - Lista los clientes activos (no dados de baja) en estado Entrenando, En pausa o Activo
      *   temporal cuyo vencimiento ya pasó o cae dentro de los próximos 7 días, del más urgente
-     *   (vencimiento más viejo) al menos urgente. No incluye Inactivos ni clientes sin vencimiento.
+     *   (vencimiento más viejo) al menos urgente. También los que deben un saldo, aunque a su cuota
+     *   le falte para vencer; se ordenan por la fecha en que quedaron en pagarlo, si es anterior.
+     *   No incluye Inactivos ni clientes sin vencimiento.
      * - Cada fila muestra cliente y DNI, estado, vencimiento con la aclaración ("Venció hace
-     *   5 días", en amarillo si ya pasó) y el plan vigente, con el botón "Cobrar".
+     *   5 días", en amarillo si ya pasó), el saldo que debe y el plan vigente, con el botón "Cobrar".
      * - Hacer clic en la fila abre la ficha del cliente.
      * - No modifica datos (salvo al confirmar un cobro).
      *
@@ -54,7 +58,7 @@ class ClientsToCollect extends TableWidget
             // En el celular cada cliente es una tarjeta (ver .orions-stack-* en filament/admin/styles.blade.php).
             ->stackedOnMobile()
             // Qué incluye.
-            ->description('Cuotas vencidas y las que vencen en los próximos 7 días.')
+            ->description('Cuotas vencidas, las que vencen en los próximos 7 días y saldos pendientes.')
             // Clientes a mostrar.
             ->query(
                 Client::query()
@@ -62,8 +66,17 @@ class ClientsToCollect extends TableWidget
                     ->whereIn('estado', [ClientStatusEnum::Entrenando, ClientStatusEnum::EnPausa, ClientStatusEnum::ActivoTemporal])
                     // Con vencimiento cargado.
                     ->whereNotNull('fecha_vencimiento')
-                    // Vencido, o que vence de acá a 7 días.
-                    ->whereDate('fecha_vencimiento', '<=', today()->addDays(7)),
+                    // Vencido, que vence de acá a 7 días, o que debe una parte.
+                    ->where(fn (Builder $query): Builder => $query
+                        ->whereDate('fecha_vencimiento', '<=', today()->addDays(7))
+                        ->orWhereHas('memberships', fn (Builder $query): Builder => $query->owingBalance()))
+                    // Saldos en la misma tanda, para no consultar por fila.
+                    ->with('owingMemberships')
+                    // Fecha del saldo más próximo, para ordenar por lo más urgente.
+                    ->addSelect(['proximo_saldo' => Membership::query()
+                        ->owingBalance()
+                        ->selectRaw('min(saldo_vence)')
+                        ->whereColumn('client_id', 'clients.id')]),
             )
             // Al hacer clic en una fila se abre la ficha del cliente.
             ->recordUrl(fn (Client $record): string => ClientResource::getUrl('view', ['record' => $record]))
@@ -105,6 +118,20 @@ class ClientsToCollect extends TableWidget
                     ->color(fn (Client $record): ?string => $record->fecha_vencimiento?->isBefore(today()) ? 'warning' : null)
                     // Permite ordenar por vencimiento.
                     ->sortable(),
+                // Lo que falta de una cuota pagada en partes.
+                TextColumn::make('saldo')
+                    // Encabezado de la columna.
+                    ->label('Saldo')
+                    // Total que debe.
+                    ->state(fn (Client $record): ?string => $record->pendingBalance())
+                    // En pesos argentinos.
+                    ->money('ARS', locale: 'es_AR')
+                    // Debajo, cuándo quedó en pagarlo.
+                    ->description(fn (Client $record): ?string => ClientResource::getBalanceHint($record))
+                    // Amarillo suave: avisa sin alarmar.
+                    ->color('warning')
+                    // Texto cuando no debe nada.
+                    ->placeholder('—'),
                 // Plan de la membresía vigente.
                 TextColumn::make('currentMembership.plan.nombre')
                     // Encabezado de la columna.
@@ -112,8 +139,10 @@ class ClientsToCollect extends TableWidget
                     // Texto cuando no tiene membresía vigente.
                     ->placeholder('—'),
             ])
-            // Primero los más urgentes (vencimiento más viejo).
-            ->defaultSort('fecha_vencimiento')
+            // Primero los más urgentes: la fecha más vieja entre el vencimiento y la del saldo.
+            ->defaultSort(fn (Builder $query): Builder => $query->orderByRaw(
+                'case when proximo_saldo is not null and proximo_saldo < fecha_vencimiento then proximo_saldo else fecha_vencimiento end',
+            ))
             // Acciones de cada fila.
             ->recordActions([
                 // Cobro rápido, igual que en la tabla de clientes.
@@ -134,6 +163,6 @@ class ClientsToCollect extends TableWidget
             // Título cuando no hay nadie en la lista.
             ->emptyStateHeading('Nadie para cobrar')
             // Aclaración cuando no hay nadie en la lista.
-            ->emptyStateDescription('No hay cuotas vencidas ni que venzan en los próximos 7 días.');
+            ->emptyStateDescription('No hay cuotas vencidas, por vencer en los próximos 7 días ni saldos pendientes.');
     }
 }

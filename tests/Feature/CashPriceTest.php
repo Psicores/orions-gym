@@ -25,7 +25,7 @@ class CashPriceTest extends TestCase
     {
         parent::setUp();
 
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->admin()->create());
     }
 
     public function test_a_plan_price_depends_on_the_payment_method(): void

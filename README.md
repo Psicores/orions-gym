@@ -11,8 +11,8 @@ Sistema de gestión del gimnasio Orions. Tiene tres partes:
 Todos entran por la misma pantalla, `/ingresar`: el socio va a su portal y el personal al panel.
 
 Hay dos tipos de cuenta: **personal** y **socios**. El personal tiene dos roles: **Administrador**
-(todo el panel, incluidas la página pública, las cuentas del personal y el manual) y **Profe**
-(clientes, cobros, membresías, cortesías, QR de ingreso, planes y anuncios). Las cuentas del
+(todo el panel, incluidos los precios de los planes, la página pública, las cuentas del personal y el manual) y **Profe**
+(clientes, cobros, membresías, cortesías, QR de ingreso y anuncios; ve los planes, pero no los cambia). Las cuentas del
 personal se crean desde el panel, en Admin del sitio → Personal.
 
 ## Índice
@@ -42,7 +42,7 @@ Muestra tres contadores:
   próximos siete días.
 
 Debajo está **Para cobrar**: los clientes cuyo vencimiento ya pasó o cae en los próximos siete
-días. Desde cada fila se abre la ficha o se inicia el cobro.
+días, y los que deben un saldo de una cuota pagada en partes. Desde cada fila se abre la ficha o se inicia el cobro.
 
 ### Clientes
 
@@ -95,12 +95,23 @@ plan y vence un mes después del inicio.
 se puede cambiar: en efectivo es el precio en efectivo del plan (si lo tiene cargado) y con otro
 medio el precio normal. Al cambiar el medio, el monto se vuelve a calcular. Queda guardado quién cobró y cuándo.
 
-- El cobro deja al cliente en **Entrenando**.
+- El cobro de un mes deja al cliente en **Entrenando**.
 - Si la membresía ya había terminado su ciclo (En pausa, Activo flex o con la fecha pasada), el
   pago **inicia el mes nuevo**: un mes de vigencia desde el día del pago y los créditos del plan.
   No se arrastran los créditos que sobraron ni los que quedó debiendo.
-- Si la membresía todavía está en su ciclo, el pago no cambia fechas ni créditos.
-- Los pagos no se pueden editar ni borrar desde el panel.
+- Si la membresía todavía está en su ciclo, el cobro pregunta **¿Qué paga?**
+  - **Mes en curso:** el pago no cambia fechas ni créditos.
+  - **Próximo mes:** suma un mes desde el vencimiento. Los créditos se reinician cuando empieza ese
+    mes, sin arrastrar el saldo.
+- **Pago en partes:** si el monto es menor al precio del plan, pregunta si el resto **queda debiendo**
+  (y para cuándo) o **es un descuento**. Lo que debe se guarda en `memberships.saldo_pendiente` y
+  `saldo_vence`, y no le impide entrar.
+- **Saldo pendiente:** el próximo cobro lo ofrece primero. Pagarlo baja la deuda, pero no renueva: se
+  guarda con `payments.concepto = saldo`, que la recarga de la madrugada ignora.
+- Los pagos no se editan ni se borran. En la pestaña **Pagos**, un administrador puede **Corregir** (monto
+  o medio: lo reemplaza por otro con la misma fecha) o **Anular** (deshace lo que cambió en la
+  membresía, si todavía se puede). El original queda tachado, con el motivo, y no suma. Ver
+  `PaymentCorrectionService`; toda consulta que sume pagos tiene que usar `Payment::active()`.
 
 ### Dar cortesía
 
@@ -226,7 +237,7 @@ Dos comandos corren solos todas las madrugadas (hora argentina):
 | Hora | Comando | Qué hace |
 | --- | --- | --- |
 | 01:00 | `memberships:update-completed-cycles` | Pasa a **En pausa** las membresías **Entrenando** cuya fecha de vencimiento es anterior a hoy, y al cliente si ninguna otra membresía le permite entrar. No toca las que están en **Activo flex**. |
-| 01:05 | `memberships:renew-credits` | Red de seguridad: inicia el mes nuevo en las membresías con el ciclo terminado que tienen un pago posterior a su vencimiento y quedaron sin renovar. |
+| 01:05 | `memberships:renew-credits` | Inicia los meses pagados por adelantado: reinicia los créditos cuando termina el mes en curso. Además es la red de seguridad: inicia el mes nuevo en las membresías con el ciclo terminado que tienen un pago de cuota posterior a su vencimiento y quedaron sin renovar. |
 
 Se pueden correr a mano y correrlos de más no cambia nada. Para que corran solos hay que activar
 el cron en el servidor (ver [Despliegue en Hostinger](#despliegue-en-hostinger)).
@@ -265,8 +276,9 @@ código y cualquiera podría entrar al portal con ellos. Para borrarlos:
 php artisan demo:remove
 ```
 
-Borra definitivamente los clientes de ejemplo (con sus membresías, pagos y asistencias) y los
-anuncios de ejemplo. No toca nada más. Un cliente de ejemplo al que se le cambió el email desde
+Borra definitivamente los clientes de ejemplo (con sus membresías, pagos y asistencias), los
+anuncios de ejemplo y los productos de ejemplo del kiosco (`DemoKioskSeeder`) con su stock. Los
+productos con ventas o editados desde el panel no se borran: el comando los nombra. No toca nada más. Un cliente de ejemplo al que se le cambió el email desde
 el panel se considera real y no se borra.
 
 ## Despliegue en Hostinger
@@ -354,7 +366,7 @@ ninguna copia) y `APP_KEY` (no va en la copia; sin ella no se leen las observaci
 | Comando | Para qué |
 | --- | --- |
 | `php artisan migrate:status` | Ver qué migraciones faltan aplicar |
-| `php artisan demo:remove` | Borrar los clientes y anuncios de ejemplo |
+| `php artisan demo:remove` | Borrar los clientes, anuncios y productos de ejemplo |
 | `php artisan clients:import socios.csv --plan="3_por_semana=3 días" --dry-run` | Simular la importación de socios desde un CSV (sin `--dry-run`, los guarda) |
 | `php artisan staff:create-admin` | Crear una cuenta de administrador (pide nombre, email y contraseña; no carga nada más) |
 | `php artisan db:seed --force` | Recrear el administrador del `.env` y los planes base que falten |

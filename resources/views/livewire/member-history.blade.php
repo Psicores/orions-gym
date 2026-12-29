@@ -38,7 +38,7 @@
                 <div class="min-w-0">
                     <p class="truncate font-semibold">{{ $payment->membership?->plan?->nombre ?? 'Pago' }}</p>
                     <p class="mt-0.5 text-sm text-ceniza">
-                        {{ $payment->fecha_pago->format('d/m/Y') }} · {{ $payment->metodo_pago->getLabel() }}
+                        {{ $payment->fecha_pago->format('d/m/Y') }} · {{ $payment->metodo_pago->getLabel() }}@if ($payment->concepto === \App\Enums\PaymentConceptEnum::Saldo) · Saldo @endif
                     </p>
                 </div>
                 <p class="shrink-0 font-display text-2xl text-salvia-light tabular-nums">

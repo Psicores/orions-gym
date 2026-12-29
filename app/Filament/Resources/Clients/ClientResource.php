@@ -363,8 +363,11 @@ class ClientResource extends Resource
                             ->label('Estado')
                             // Como etiqueta de color.
                             ->badge()
-                            // Debajo, qué significa el estado (por ejemplo "Le toca renovar").
-                            ->belowContent(fn (Client $record): string => $record->estado->getDescription()),
+                            // Debajo, qué significa el estado (por ejemplo "Le toca renovar"); si entrena pero pagó
+                            // solo una parte, lo dice en lugar de "Cuota al día".
+                            ->belowContent(fn (Client $record): string => $record->estado === ClientStatusEnum::Entrenando && $record->pendingBalance() !== null
+                                ? 'Debe una parte de la cuota'
+                                : $record->estado->getDescription()),
                         // Vencimiento de la cuota.
                         TextEntry::make('fecha_vencimiento')
                             // Etiqueta del dato.
@@ -414,8 +417,24 @@ class ClientResource extends Resource
                             ->label('Créditos')
                             // "8 de 12", o "Libre" si el plan es libre.
                             ->state(fn (Client $record): ?string => self::getCreditsSummary($record))
+                            // Si pagó por adelantado, cuándo se reinician.
+                            ->helperText(fn (Client $record): ?string => $record->currentMembership?->creditsResetNotice())
                             // Texto cuando no hay membresía.
                             ->placeholder('—'),
+                        // Lo que le falta pagar, solo si pagó en partes.
+                        TextEntry::make('saldo')
+                            // Etiqueta del dato.
+                            ->label('Saldo pendiente')
+                            // Suma de todas sus membresías abiertas.
+                            ->state(fn (Client $record): ?string => $record->pendingBalance())
+                            // En pesos argentinos.
+                            ->money('ARS', locale: 'es_AR')
+                            // Amarillo suave: avisa sin alarmar.
+                            ->color('warning')
+                            // Cuándo quedó en pagarlo.
+                            ->helperText(fn (Client $record): ?string => self::getBalanceHint($record))
+                            // Si no debe nada, no aparece.
+                            ->visible(fn (Client $record): bool => $record->pendingBalance() !== null),
                     ]),
                 // Sección 3: el último pago.
                 Section::make('Último pago')
@@ -703,6 +722,46 @@ class ClientResource extends Resource
                     RestoreBulkAction::make(),
                 ]),
             ]);
+    }
+
+    /**
+     * Arma el texto que acompaña al saldo pendiente del cliente (ficha e inicio).
+     *
+     * Precondiciones:
+     * - $client viene de la base.
+     *
+     * Postcondiciones:
+     * - Si debe un saldo con fecha acordada: "Quedó para el 05/01/2027" o, si ya pasó, "Quedó para el
+     *   05/01/2027 (hace 3 días)". Con varios saldos, la fecha más próxima.
+     * - Si no: null. No modifica datos.
+     *
+     * @return string|null Texto de ayuda, o null si no hace falta.
+     */
+    public static function getBalanceHint(Client $client): ?string
+    {
+        // Fecha acordada más próxima (null si no debe nada).
+        $due = $client->owingMemberships->first()?->saldo_vence;
+
+        // Sin fecha no hay nada que aclarar.
+        if ($due === null) {
+            // No muestra texto.
+            return null;
+        }
+
+        // Días desde esa fecha: positivo si ya pasó.
+        $days = (int) $due->copy()->startOfDay()->diffInDays(today(), absolute: false);
+
+        // La fecha y, si ya pasó, hace cuánto.
+        return "Quedó para el {$due->format('d/m/Y')}".match (true) {
+            // Pasó ayer.
+            $days === 1 => ' (ayer)',
+            // Pasó hace más de un día.
+            $days > 1 => " (hace {$days} días)",
+            // Es hoy.
+            $days === 0 => ' (hoy)',
+            // Todavía no llegó.
+            default => '',
+        };
     }
 
     /**

@@ -3,20 +3,25 @@
 namespace App\Filament\Resources\Clients\RelationManagers;
 
 use App\Enums\PaymentMethodEnum;
+use App\Filament\Resources\Clients\Actions\CorrectPaymentAction;
+use App\Filament\Resources\Clients\Actions\VoidPaymentAction;
 use App\Models\Payment;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\Summarizers\Sum;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Number;
 use Livewire\Attributes\On;
 
 /**
  * Pestaña "Pagos" dentro de la ficha de un cliente: historial de toda la plata que entregó,
  * con fecha, monto, medio, membresía y quién se la cobró.
  *
- * Es de solo lectura a propósito: los pagos se cargan con la acción "Registrar pago" y no se
- * editan ni se borran desde acá, para que el historial de caja no se pueda alterar.
+ * Los pagos se cargan con la acción "Registrar pago" y no se editan ni se borran, para que el
+ * historial de caja no se pueda alterar. Un administrador puede corregir o anular uno mal cargado:
+ * el original queda siempre a la vista, tachado y con el motivo.
  */
 class PaymentsRelationManager extends RelationManager
 {
@@ -36,11 +41,13 @@ class PaymentsRelationManager extends RelationManager
      *
      * Postcondiciones:
      * - Lista solo los pagos de ese cliente, del más nuevo al más viejo.
-     * - Muestra fecha y hora, monto en pesos, medio de pago, plan de la membresía (aunque el
+     * - Muestra fecha y hora, monto en pesos, concepto (cuota o saldo), medio de pago, plan de la membresía (aunque el
      *   plan esté dado de baja) y el usuario que lo cobró.
-     * - Muestra al pie el total cobrado de los pagos listados.
+     * - Los anulados se ven tachados, con quién los anuló y por qué.
+     * - Muestra al pie el total cobrado de los pagos listados, sin los anulados.
      * - Permite filtrar por medio de pago.
-     * - No ofrece crear, editar ni borrar pagos.
+     * - Los administradores tienen "Corregir" y "Anular" en los pagos vigentes. No ofrece crear,
+     *   editar ni borrar pagos.
      *
      * @param  Table  $table  Tabla vacía que entrega Filament.
      * @return Table La tabla configurada con columnas y filtros.
@@ -49,6 +56,8 @@ class PaymentsRelationManager extends RelationManager
     {
         // Devuelve la tabla recibida con columnas y filtros cargados.
         return $table
+            // Trae en la misma tanda lo que muestra la observación.
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['anuladoPor', 'correccion', 'corrige']))
             // Usa la fecha del pago como título de cada fila en mensajes.
             ->recordTitle(fn (Payment $record): string => 'pago del '.$record->fecha_pago->format('d/m/Y H:i'))
             // Columnas de la tabla.
@@ -67,6 +76,18 @@ class PaymentsRelationManager extends RelationManager
                     ->label('Monto')
                     // Formato en pesos argentinos (por ejemplo $ 25.000,50).
                     ->money('ARS', locale: 'es_AR')
+                    // Anulados: tachados y en gris.
+                    ->color(fn (Payment $record): ?string => $record->isVoided() ? 'gray' : null)
+                    ->extraAttributes(fn (Payment $record): array => $record->isVoided() ? ['class' => 'orions-tachado'] : [])
+                    // Debajo, qué le pasó.
+                    ->description(fn (Payment $record): ?string => match (true) {
+                        // Vigente.
+                        ! $record->isVoided() => null,
+                        // Reemplazado por otro.
+                        $record->correccion !== null => 'Corregido',
+                        // Anulado sin reemplazo.
+                        default => 'Anulado',
+                    })
                     // Permite ordenar por monto.
                     ->sortable()
                     // Al pie, suma de los montos listados.
@@ -76,8 +97,16 @@ class PaymentsRelationManager extends RelationManager
                             // Texto del total.
                             ->label('Total')
                             // Mismo formato en pesos.
-                            ->money('ARS', locale: 'es_AR'),
+                            ->money('ARS', locale: 'es_AR')
+                            // Sin los anulados.
+                            ->query(fn ($query) => $query->whereNull('anulado_at')),
                     ),
+                // Si pagó un mes o lo que debía.
+                TextColumn::make('concepto')
+                    // Encabezado de la columna.
+                    ->label('Concepto')
+                    // Etiqueta con nombre y color definidos en el enum.
+                    ->badge(),
                 // Cómo pagó.
                 TextColumn::make('metodo_pago')
                     // Encabezado de la columna.
@@ -92,6 +121,23 @@ class PaymentsRelationManager extends RelationManager
                 TextColumn::make('registradoPor.name')
                     // Encabezado de la columna.
                     ->label('Cobró'),
+                // Quién lo anuló y por qué, o a cuál reemplaza.
+                TextColumn::make('observacion')
+                    // Encabezado de la columna.
+                    ->label('Observación')
+                    // Arma el texto.
+                    ->state(fn (Payment $record): ?string => self::getNote($record))
+                    // En varios renglones si es largo.
+                    ->wrap()
+                    // Texto en los pagos comunes.
+                    ->placeholder('—'),
+            ])
+            // Acciones de cada fila: solo las ven los administradores, en pagos vigentes.
+            ->recordActions([
+                // Monto o medio mal cargados.
+                CorrectPaymentAction::make(),
+                // El pago no correspondía.
+                VoidPaymentAction::make(),
             ])
             // Al entrar, muestra primero el pago más reciente.
             ->defaultSort('fecha_pago', 'desc')
@@ -104,6 +150,45 @@ class PaymentsRelationManager extends RelationManager
                     // Opciones tomadas del enum.
                     ->options(PaymentMethodEnum::class),
             ]);
+    }
+
+    /**
+     * Indica si la pestaña es de solo lectura.
+     *
+     * Filament deja de solo lectura las tablas relacionadas en las páginas de vista, y ocultaría
+     * "Corregir" y "Anular". Crear, editar y borrar siguen cerrados por PaymentPolicy.
+     *
+     * @return bool Siempre false.
+     */
+    public function isReadOnly(): bool
+    {
+        // Permite las acciones en la ficha.
+        return false;
+    }
+
+    /**
+     * Texto de la columna "Observación".
+     *
+     * Postcondiciones:
+     * - Pago anulado: quién, cuándo y por qué. Pago que corrige a otro: qué decía el original. Si no,
+     *   null. No modifica datos.
+     */
+    private static function getNote(Payment $payment): ?string
+    {
+        // Anulado o corregido.
+        if ($payment->isVoided()) {
+            // Por ejemplo "Ana, 29/12/2026: se cobró dos veces".
+            return "{$payment->anuladoPor?->name}, {$payment->anulado_at->format('d/m/Y')}: {$payment->motivo_anulacion}";
+        }
+
+        // Reemplaza a otro.
+        if ($payment->corrige !== null) {
+            // Monto y medio que se habían cargado.
+            return 'Corrige un pago de '.Number::currency((float) $payment->corrige->monto, in: 'ARS', locale: 'es_AR').' en '.mb_strtolower($payment->corrige->metodo_pago->getLabel());
+        }
+
+        // Pago común.
+        return null;
     }
 
     /**

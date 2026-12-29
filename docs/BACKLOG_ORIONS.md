@@ -1,0 +1,151 @@
+# Backlog de Orions
+
+Qué sigue en `orions-gym` y cómo retomarlo desde otra computadora. Actualizado el 29/12/2026.
+
+El plan de la plantilla está en el repo `gym-plantilla`, en su `docs/BACKLOG_PLANTILLA.md`. La copia
+que hay en esta carpeta es vieja: no usarla para saber qué falta.
+
+## Estado
+
+| ID | Tarea | Prioridad | Días | Estado |
+| --- | --- | --- | --- | --- |
+| ORI-01 | Pago adelantado | P0 | — | Hecha, en `master`; falta probarla a mano y copiarla a la plantilla |
+| ORI-02 | Anular o corregir un pago de cuota | P0 | — | Hecha, en `master`; falta probarla a mano y copiarla a la plantilla |
+| ORI-03 | `demo:remove` también borra el kiosco de ejemplo | P0 | — | Hecha |
+| ORI-04 | Congelar la membresía | P1 | 1–2 | Pendiente, con decisiones por tomar |
+| ORI-05 | Tablero del dueño | P1 | 3–4 | Pendiente |
+| ORI-06 | Rachas y desafíos | P2 | 2–3 | Idea |
+| ORI-07 | Gastos y resultado del mes | P2 | 3–5 | Idea |
+| ORI-08 | Reservas con cupo | — | — | Descartada el 29/12/2026: el gimnasio no tiene clases para reservar |
+| ORI-09 | Cobro de la cuota con Mercado Pago | P2 | 7–10 | Idea; incluye unificar antes los cobros |
+| ORI-10 | Pago de la cuota en partes, con saldo | P0 | — | Hecha, en `master`; falta probarla a mano y copiarla a la plantilla |
+| ORI-11 | Los precios de los planes los cambia solo un administrador | P0 | — | Hecha (`PlanPolicy`) |
+
+Orden sugerido: ORI-04 y ORI-05. ORI-01, ORI-02, ORI-03, ORI-10 y ORI-11 ya están en `master`: antes de
+arrancar con socios reales, en enero de 2027, falta probarlas a mano.
+
+**Dónde se hace cada una.** Los arreglos (ORI-01 a ORI-03 y ORI-10) van en este repo y después se copian a
+`gym-plantilla`. Los módulos grandes (ORI-07 y ORI-09) conviene hacerlos directamente en la plantilla,
+porque Orions va a pasar a ella. Para ORI-04 a ORI-06, decidirlo al empezar. Rutinas ya está hecho en la
+plantilla: no repetirlo acá.
+
+## Retomar en otra computadora
+
+```bash
+git clone git@github.com:Psicores/orions-gym.git && cd orions-gym
+composer install && npm install
+cp .env.example .env && php artisan key:generate   # completar base de datos y ADMIN_*
+php artisan migrate && php artisan db:seed
+php artisan storage:link
+php artisan test --compact              # 415 tests en verde el 28/12/2026
+```
+
+Si ya hay una copia del repo, alcanza con `git pull`, `composer install` y `php artisan migrate`. Para usar
+una base existente con observaciones de salud hace falta su misma `APP_KEY`: están cifradas con ella.
+
+### Convenciones
+
+- Responder, comentar y documentar en español.
+- Una rama por tarea. Los commits son locales: **no hacer `git push` sin que Fran lo pida.** Un push a
+  `master` se publica solo en el servidor.
+- Las funciones centrales llevan PHPDoc con precondiciones y postcondiciones, y un comentario por línea.
+- Los tests que Claude escribe para verificar una tarea se borran antes del commit. Los existentes tienen
+  que seguir pasando.
+- No usar `migrate:fresh` sin preguntar: la base local puede tener datos cargados a mano.
+- Las deudas se marcan en ámbar, nunca en rojo.
+- El servidor no corre npm: si cambian CSS o JS, correr `npm run build` y commitear `public/build`.
+- Al cerrar una tarea, actualizar este archivo, el manual (`resources/manual/manual-de-usuario.md`) y el
+  README.
+
+---
+
+## ORI-01 · Pago adelantado · P0
+
+**Hecho.** Al cobrar una membresía que no venció se elige **Mes en curso** o **Próximo mes**. "Próximo mes"
+corre el vencimiento un mes desde la fecha en que vencía. Los créditos se reinician, sin acumular, la
+madrugada en que empieza el mes nuevo (`memberships:renew-credits`).
+
+La pregunta es necesaria: el primer pago de una membresía nueva también se cobra antes del vencimiento, y no
+tiene que sumar un mes. El resto de un pago en partes tiene su propia opción (ORI-10).
+
+**Falta:**
+
+- [ ] Probarlo a mano en el panel y en el portal.
+- [ ] Copiarlo a `gym-plantilla`.
+
+## ORI-10 · Pago de la cuota en partes · P0
+
+**Hecho.** Al cobrar menos que el precio del plan se elige si el resto queda debiendo, con fecha, o es un
+descuento. El saldo no bloquea el ingreso. Se ve en la ficha, en "Para cobrar", en el portal y en el aviso
+de WhatsApp. Pagar un saldo no renueva: el pago lleva `concepto = saldo` y `memberships:renew-credits` lo
+ignora.
+
+**Falta:**
+
+- [ ] Probarlo a mano en el panel y en el portal.
+- [ ] Copiarlo a `gym-plantilla`.
+
+## ORI-02 · Anular o corregir un pago de cuota · P0
+
+**Hecho.** Pestaña Pagos de la ficha, solo administradores, con motivo. Lo resuelve
+`PaymentCorrectionService`:
+
+- **Corregir** (monto o medio) anula el original y crea otro con la misma fecha y quien lo cobró. Ajusta el
+  saldo; no toca fechas ni créditos.
+- **Anular** deshace solo lo que ese pago cambió. Cada pago guarda la membresía antes y después
+  (`membresia_antes`, `membresia_despues`). Si el mes ya se usó o algo cambió después, anula igual y avisa
+  que la membresía se revisa a mano.
+- Los pagos anteriores a esta función no tienen ese registro: siempre se revisan a mano.
+
+**Falta:**
+
+- [ ] Probarlo a mano en el panel.
+- [ ] Copiarlo a `gym-plantilla` (allá es BAS-04).
+
+## ORI-03 · `demo:remove` también borra el kiosco de ejemplo · P0
+
+**Hecho.** Borra los productos `DEMO-…`, sus movimientos de stock y las categorías de ejemplo vacías. No toca
+los que tienen ventas ni los que cambiaron de nombre o precio (el SKU no se ve en el panel, así que uno real
+puede conservarlo): los nombra en la salida.
+
+## ORI-04 · Congelar la membresía · P1
+
+**Problema.** Un socio que se va de vacaciones o se lesiona pierde los días que pagó.
+
+**Propuesta.** Acción "Congelar" en la membresía, con motivo. Al reactivarla, el vencimiento se corre los
+días que estuvo congelada y los créditos quedan como estaban.
+
+**Decisiones por tomar:** ¿hay un máximo de días o de veces por año? ¿Se reactiva sola en una fecha o a mano?
+
+**Cuidados:**
+
+- "En pausa" ya significa "terminó su mes y debe renovar". Congelada tiene que ser un estado aparte en
+  `MembershipStatusEnum`, y también verse distinto en el cliente.
+- Si hay un mes adelantado, correr también `fin_ciclo_actual`.
+- `hasCompletedCycle()` y `memberships:update-completed-cycles` no tienen que tomarla como vencida.
+- Un socio congelado no puede entrar ni aparecer en "Para cobrar".
+
+**Aceptación:** congelar 10 días y reactivar deja 10 días más de vencimiento y los mismos créditos.
+
+## ORI-05 · Tablero del dueño · P1
+
+**Problema.** El Escritorio muestra el día, pero no si el gimnasio crece o se achica.
+
+**Alcance:** altas y bajas del mes, porcentaje de renovación, ingreso esperado del mes siguiente, horarios
+pico según las asistencias, planes más vendidos y comparación con el mes anterior. Solo administradores
+(`AdminOnly`).
+
+**Antes de empezar:** definir qué cuenta como baja y como renovación. La renovación actualiza la misma
+membresía y no guarda los ciclos anteriores, así que hay que calcularla con los pagos. Usar `Payment::active()`,
+para no contar pagos anulados.
+
+## Ideas (ORI-06, ORI-07 y ORI-09)
+
+Sin definición funcional: bajarlas a tareas cuando se decida hacerlas.
+
+- **ORI-06 · Rachas y desafíos.** Logros por asistencia en el portal. `YearInReview` ya calcula la racha más
+  larga de semanas.
+- **ORI-07 · Gastos y resultado del mes.** Gastos por categoría, fijos que se repiten y resultado contra
+  Ingresos.
+- **ORI-09 · Mercado Pago.** Primero, cuotas y kiosco en una sola tabla de cobros (COM-02); después, QR, link
+  y webhook (COM-03).

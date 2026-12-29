@@ -139,7 +139,7 @@ Todas las noches el sistema guarda una copia de los datos en Google Drive. Si un
 
 ### Lista "Para cobrar"
 
-Muestra a los clientes Entrenando, En pausa o Activo temporal cuyo vencimiento **ya pasó o cae en los próximos 7 días**, ordenados del más urgente al menos urgente.
+Muestra a los clientes Entrenando, En pausa o Activo temporal cuyo vencimiento **ya pasó o cae en los próximos 7 días**, y a los que **deben un saldo** de una cuota pagada en partes. Están ordenados del más urgente al menos urgente. La columna **Saldo** dice cuánto deben y para cuándo quedaron.
 
 - **Buscar:** por nombre, apellido o DNI.
 - **Clic en la fila:** abre la ficha del cliente.
@@ -340,7 +340,7 @@ Podés cobrar desde cuatro lugares; la ventana es la misma.
 1. Hacé clic en **Cobrar** o **Registrar pago**.
 2. Revisá la **Membresía**. Si el cliente tiene una sola, se muestra como dato. Si tiene varias, elegí a cuál corresponde el pago.
 3. Elegí el **Medio de pago**: Efectivo o Transferencia.
-4. Revisá el **Monto**. Viene sugerido y lo podés cambiar.
+4. Revisá el **Monto**. Viene sugerido y lo podés cambiar. Si escribís menos, te pregunta qué pasa con el resto (ver [Cobrar en partes](#cobrar-en-partes)).
 5. Hacé clic en **Registrar**.
 
 Queda guardado cuánto se cobró, con qué medio, la fecha y hora, y **quién lo cobró** (la cuenta con la que estás en el panel).
@@ -356,23 +356,47 @@ Al cambiar el medio de pago, el monto se vuelve a calcular. Si habías escrito u
 
 ### Qué pasa cuando registrás un pago
 
-El cliente pasa siempre a **Entrenando**. Lo que pasa con la membresía depende de cómo estaba.
+Al cobrar un mes, el cliente pasa a **Entrenando**. Lo que pasa con la membresía depende de cómo estaba.
 
 | Situación de la membresía al cobrar | Qué hace el pago |
 | --- | --- |
 | **Terminó su ciclo:** está En pausa, en Activo flex o su fecha ya pasó | **Inicia el mes nuevo:** queda Entrenando, con un mes de vigencia desde hoy y los créditos completos del plan |
-| **Sigue en su ciclo:** está Entrenando y todavía no venció | Solo registra el pago. **No cambia fechas ni créditos** |
+| **Sigue en su ciclo:** está Entrenando y todavía no venció | Depende del mes que paga. Ver [Cobrar por adelantado](#cobrar-por-adelantado) |
+
+Si lo que paga es un **saldo pendiente**, no cambia nada de esto: solo baja lo que debía.
+
+### Cobrar en partes
+
+El socio puede pagar una parte de la cuota hoy y el resto otro día.
+
+1. Al cobrar, escribí en **Monto** lo que paga hoy y salí del campo.
+2. Aparece cuánto falta para el precio del plan. Elegí:
+   - **Queda debiendo:** el resto se guarda como saldo. Poné **¿Cuándo paga el resto?** (viene cargada la semana que viene).
+   - **Es un descuento:** no queda debiendo nada.
+3. Hacé clic en **Registrar**.
+
+El socio tiene el mes completo y **puede entrenar igual** aunque deba una parte. El saldo se ve en su ficha, en la pestaña Membresías, en **Para cobrar** y en el portal del socio.
+
+**Cuando trae el resto**, tocá **Cobrar**: viene marcado **Saldo pendiente** con lo que debe. Si trae solo una parte, escribila y poné la fecha nueva.
+
+- El resto se calcula con el precio del medio de pago de la **primera parte**. Si pagó la primera en efectivo, el saldo es sobre el precio en efectivo, aunque después transfiera.
+- Pagar un saldo **no renueva** el mes. Si además paga el mes siguiente, registrá dos pagos.
+- Si renueva sin haber pagado el saldo, la deuda se conserva y se suma a la nueva.
+- Un administrador puede corregir o perdonar el saldo desde **Editar** en la membresía.
+- Si pasás la membresía a **Vencida**, su saldo se da por perdido y deja de aparecer.
 
 ### Cobrar por adelantado
 
-Si el socio paga **antes de que termine su mes** (el día del vencimiento inclusive), el pago queda registrado pero la membresía no se renueva sola. Cuando su fecha pase, va a quedar En pausa aunque haya pagado.
+Si la membresía todavía no venció, al cobrar aparece **¿Qué paga?**:
 
-Para evitarlo, después de cobrar:
+| Opción | Cuándo usarla | Qué hace |
+| --- | --- | --- |
+| **Próximo mes** | El socio paga la cuota que viene antes de vencer | Corre el vencimiento **un mes desde la fecha en que vencía**, así no pierde días |
+| **Mes en curso** | Es el primer pago de una membresía que creaste recién | Solo registra el pago. No cambia fechas ni créditos |
 
-1. Abrí la ficha del cliente, pestaña **Membresías**.
-2. Abrí los **tres puntos → Editar**.
-3. Corré la **Fecha de vencimiento** un mes y, si corresponde, cargá los **Créditos disponibles** del mes nuevo.
-4. Hacé clic en **Guardar cambios**.
+El sistema deja marcada la opción más probable y debajo muestra qué va a pasar con el vencimiento. **Revisala antes de confirmar.** Si el socio debe un saldo, en lugar de Mes en curso aparece **Saldo pendiente**.
+
+Con **Próximo mes**, el socio sigue usando los créditos que tiene hasta que termine su mes. Al empezar el nuevo se reinician solos a los del plan: no se suman los que sobraron ni se descuentan los que quedó debiendo. La ficha y el portal del socio muestran la fecha del reinicio.
 
 ### Consultar los pagos de un cliente
 
@@ -394,6 +418,7 @@ El mensaje se elige solo según el vencimiento:
 | Situación | Mensaje |
 | --- | --- |
 | Vence hoy o más adelante | "¡Hola Ana! Te escribimos de Orions para recordarte que tu cuota vence el 30/11/2026…" |
+| No venció, pero debe un saldo | "¡Hola Ana! Te escribimos de Orions para recordarte que te queda un saldo de $ 20.000,00 de tu cuota (quedamos para el 05/01/2027)…" |
 | Ya venció | "¡Hola Ana! Te escribimos de Orions: tu cuota venció el 06/11/2026. Cuando puedas, pasá por recepción…" |
 | No tiene vencimiento | "¡Hola Ana! Te escribimos de Orions." |
 
@@ -404,7 +429,25 @@ El mensaje se elige solo según el vencimiento:
 
 ### Si un pago se cargó mal
 
-Los pagos **no se pueden editar ni borrar** desde el panel: es intencional, para que el historial de cobros sea confiable. Si te equivocaste de monto o de cliente, anotalo y avisale al administrador del sistema para que lo corrija.
+Lo arregla un **administrador** desde la ficha del cliente, pestaña **Pagos**. Un profe no ve estos botones: tiene que avisarle. Los pagos nunca se borran: el equivocado queda tachado, con quién lo cambió, cuándo y por qué.
+
+| Qué pasó | Botón | Qué hace |
+| --- | --- | --- |
+| El monto o el medio están mal | **Corregir** | Reemplaza el pago por uno con los datos correctos, la misma fecha y quien lo cobró. Ajusta el saldo. No cambia el vencimiento ni los créditos |
+| El pago era de otro socio, o se cobró dos veces | **Anular** | El pago deja de sumar y la membresía vuelve a como estaba antes de cobrarlo |
+
+Los dos piden un **motivo** y no se pueden deshacer. **Ingresos** se corrige en el día del cobro, así que puede cambiar una caja que ya rendiste.
+
+**Si era de otro socio:** anulalo y después registrá el pago en la ficha del socio correcto. Ese pago nuevo queda con la fecha en que lo cargás.
+
+**Cuando la membresía no puede volver atrás.** El pago se anula igual, pero la ventana te avisa antes de confirmar que tenés que revisar a mano el vencimiento, los créditos, el estado y el saldo. Pasa si:
+
+- El pago renovó el mes y el socio ya entró.
+- La membresía cambió después: otro pago, una edición o el cierre de la madrugada. Si hay varios pagos mal cargados, anulá primero el último.
+- El socio ya pagó parte del saldo que había dejado ese pago.
+- Es un pago cargado antes de que existiera esta función.
+
+Si la membresía se creó junto con el pago, al anularlo queda habilitada y sin pagos. Si no corresponde, pasala a **Vencida**.
 
 ## Ingresos
 
@@ -472,7 +515,7 @@ Si sospechás que alguien registra ingresos desde su casa con una foto del carte
 
 ## Planes
 
-Están en **Admin del sitio → Planes**. Los planes activos son los que se ofrecen al crear una membresía y los que se muestran en el sitio público.
+Están en **Admin del sitio → Planes**. Los planes activos son los que se ofrecen al crear una membresía y los que se muestran en el sitio público. Los profes los ven con sus precios; solo un administrador puede crearlos, cambiarlos, darlos de baja o restaurarlos.
 
 ### Crear un plan
 
@@ -710,7 +753,7 @@ Todas las madrugadas, en hora argentina, el sistema ordena las membresías sin q
 | Hora | Qué hace |
 | --- | --- |
 | **01:00** | **Cierra los meses terminados.** Las membresías Entrenando cuya fecha de vencimiento ya pasó quedan En pausa. El cliente también pasa a En pausa, salvo que tenga otra membresía que lo deje entrar |
-| **01:05** | **Red de seguridad de renovaciones.** Si una membresía con el ciclo terminado tiene un pago posterior a su vencimiento y no quedó renovada, le inicia el mes nuevo |
+| **01:05** | **Inicia los meses pagados por adelantado.** Cuando termina el mes en curso, reinicia los créditos a los del plan. También es la **red de seguridad de renovaciones:** si una membresía con el ciclo terminado tiene un pago posterior a su vencimiento y no quedó renovada, le inicia el mes nuevo |
 
 Detalles que conviene saber:
 
@@ -722,7 +765,7 @@ Detalles que conviene saber:
 
 ### ¿Por qué un cliente que pagó sigue en "Para cobrar"?
 
-Porque pagó antes de que terminara su mes y el vencimiento no se movió. Ver [Cobrar por adelantado](#cobrar-por-adelantado).
+Mirá la columna **Saldo**: si tiene un monto, pagó una parte y debe el resto. Si no, al cobrarle quedó marcado **Mes en curso** y el vencimiento no se movió. Si en realidad pagó el mes que viene, editá la membresía y corré la **Fecha de vencimiento** un mes. Ver [Cobrar por adelantado](#cobrar-por-adelantado).
 
 ### ¿Por qué el botón "Registrar pago" está gris?
 
@@ -776,8 +819,11 @@ Las cuentas del personal se manejan desde **Admin del sitio → Personal**, que 
 | Parte del panel | Profe | Administrador |
 | --- | --- | --- |
 | Inicio, clientes, cobros, membresías y cortesías | Sí | Sí |
+| Corregir y anular pagos, y corregir un saldo | No | Sí |
 | QR de ingreso | Sí | Sí |
-| Planes y anuncios | Sí | Sí |
+| Ver los planes y sus precios | Sí | Sí |
+| Crear, cambiar o dar de baja planes | No | Sí |
+| Anuncios | Sí | Sí |
 | Secciones de la página pública (Portada, Comunidad, Horarios, Opiniones) | No | Sí |
 | Personal y este manual | No | Sí |
 
@@ -793,7 +839,7 @@ Lo que un profe no puede usar no le aparece en el menú, y si abre la dirección
 | Destrabar a alguien del personal que perdió su celular | `php artisan staff:disable-two-factor su@email.com` |
 | Obligar al personal a usar verificación en dos pasos | Hoy es opcional. Para obligarla: `STAFF_TWO_FACTOR_REQUIRED=true` en el `.env` y `php artisan config:cache` |
 | Cambiar cómo se presenta el gimnasio en los avisos por WhatsApp | `GYM_NAME=...` en el `.env` y `php artisan config:cache`. Los textos están en `config/gym.php` (`whatsapp`) |
-| Borrar los clientes y anuncios de ejemplo | `php artisan demo:remove` |
+| Borrar los clientes, anuncios y productos de ejemplo | `php artisan demo:remove` |
 | Correr a mano el cierre de meses | `php artisan memberships:update-completed-cycles` |
 | Correr a mano la red de seguridad de renovaciones | `php artisan memberships:renew-credits` |
 | Comprobar que las tareas automáticas están programadas | `php artisan schedule:list` |

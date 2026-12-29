@@ -6,6 +6,7 @@ use App\Enums\MembershipStatusEnum;
 use App\Filament\Resources\Clients\Actions\GrantCourtesyAction;
 use App\Filament\Resources\Clients\Actions\RegisterPaymentAction;
 use App\Models\Membership;
+use App\Models\User;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\CreateAction;
@@ -16,6 +17,7 @@ use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -66,7 +68,8 @@ class MembershipsRelationManager extends RelationManager
      * Postcondiciones:
      * - Al crear: la membresía queda asociada al cliente actual, con el plan, las fechas y el
      *   estado elegidos; los créditos los copia el modelo desde el plan (no se piden).
-     * - Al editar: además se pueden corregir los créditos disponibles.
+     * - Al editar: además se pueden corregir los créditos disponibles y, si es administrador, el
+     *   saldo pendiente y su fecha.
      * - No se puede guardar si falta plan, fechas o estado, si el vencimiento es anterior
      *   al inicio, o si los créditos son negativos.
      * - Solo se ofrecen planes activos; al editar una membresía cuyo plan fue dado de baja,
@@ -148,6 +151,36 @@ class MembershipsRelationManager extends RelationManager
                     ->required()
                     // Solo aparece al editar: al crear, el modelo copia los créditos del plan.
                     ->visibleOn('edit'),
+                // Corrección del saldo: solo administradores, porque perdona o agrega deuda sin un pago.
+                TextInput::make('saldo_pendiente')
+                    // Texto del campo.
+                    ->label('Saldo pendiente')
+                    // Aclara para qué está.
+                    ->helperText('Se actualiza solo al cobrar. Cambialo únicamente para corregir un error o perdonar lo que falta (0).')
+                    // Solo números.
+                    ->numeric()
+                    // Muestra el signo $ antes del número.
+                    ->prefix('$')
+                    // Permite centavos.
+                    ->step(0.01)
+                    // No acepta negativos: no hay saldo a favor.
+                    ->minValue(0)
+                    // Máximo que entra en la columna decimal(10,2).
+                    ->maxValue(99999999.99)
+                    // Obligatorio (0 si no debe nada).
+                    ->required()
+                    // Avisa al servidor al salir del campo, para pedir la fecha.
+                    ->live(onBlur: true)
+                    // Al crear no aplica; un profe no lo ve ni lo puede enviar.
+                    ->visible(fn (string $operation): bool => $operation === 'edit' && self::isAdmin()),
+                // Cuándo quedó en pagarlo.
+                DatePicker::make('saldo_vence')
+                    // Texto del campo.
+                    ->label('Fecha para pagar el saldo')
+                    // Obligatoria si debe algo.
+                    ->required()
+                    // Solo si hay un saldo.
+                    ->visible(fn (string $operation, Get $get): bool => $operation === 'edit' && self::isAdmin() && (float) $get('saldo_pendiente') > 0),
             ]);
     }
 
@@ -217,6 +250,20 @@ class MembershipsRelationManager extends RelationManager
                     ->label('Créditos')
                     // Lo formatea como número.
                     ->numeric(),
+                // Lo que falta de una cuota pagada en partes.
+                TextColumn::make('saldo_pendiente')
+                    // Encabezado de la columna.
+                    ->label('Saldo')
+                    // Solo si debe algo.
+                    ->state(fn (Membership $record): ?string => $record->owesBalance() ? $record->saldo_pendiente : null)
+                    // En pesos argentinos.
+                    ->money('ARS', locale: 'es_AR')
+                    // Debajo, cuándo quedó en pagarlo.
+                    ->description(fn (Membership $record): ?string => $record->owesBalance() ? 'Para el '.$record->saldo_vence?->format('d/m/Y') : null)
+                    // Amarillo suave: avisa sin alarmar.
+                    ->color('warning')
+                    // Texto cuando no debe nada.
+                    ->placeholder('—'),
             ])
             // Al entrar, muestra primero la membresía que empezó más recientemente.
             ->defaultSort('fecha_inicio', 'desc')
@@ -261,5 +308,20 @@ class MembershipsRelationManager extends RelationManager
                         ->after(fn () => $this->dispatch('cliente-actualizado')),
                 ]),
             ]);
+    }
+
+    /**
+     * Indica si quien está en el panel es administrador.
+     *
+     * Postcondiciones:
+     * - Devuelve true solo con un usuario logueado de rol Administrador. No modifica datos.
+     */
+    private static function isAdmin(): bool
+    {
+        // Usuario del panel.
+        $user = auth()->user();
+
+        // Cuenta del personal con rol de administrador.
+        return $user instanceof User && $user->isSiteAdmin();
     }
 }

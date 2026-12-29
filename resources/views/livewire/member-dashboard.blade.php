@@ -97,6 +97,10 @@
             <p class="mt-2 text-sm font-semibold tracking-widest text-ceniza uppercase">
                 {{ $esPaseLibre ? 'Pase libre' : 'Créditos disponibles' }}
             </p>
+            {{-- Si pagó el mes que viene, cuándo se reinician los créditos. --}}
+            @if ($membership->creditsResetNotice())
+                <p class="mt-2 text-sm text-ceniza">{{ $membership->creditsResetNotice() }}</p>
+            @endif
 
             <dl class="mt-8 grid grid-cols-2 gap-4 border-t border-carbon-700 pt-5 text-left">
                 <div>
@@ -121,6 +125,13 @@
                 @endif
             </p>
         </section>
+
+        {{-- Si pagó la cuota en partes, lo que le falta y para cuándo quedó. No le impide entrar. --}}
+        @if ($client->pendingBalance() !== null)
+            <p class="mt-4 rounded-2xl border border-oxido/40 bg-oxido/10 px-4 py-3 text-sm text-niebla">
+                Te queda un saldo de <span class="font-semibold">$ {{ number_format((float) $client->pendingBalance(), 2, ',', '.') }}</span> de tu cuota{{ $client->owingMemberships->first()?->saldo_vence ? ', para el '.$client->owingMemberships->first()->saldo_vence->format('d/m/Y') : '' }}.
+            </p>
+        @endif
 
         @if ($membership->estado === MembershipStatusEnum::EnPausa)
             <p class="mt-4 rounded-2xl border border-oxido/40 bg-oxido/10 px-4 py-3 text-sm text-niebla">

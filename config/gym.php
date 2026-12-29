@@ -86,11 +86,13 @@ return [
     | envía desde su propio WhatsApp: no usa la API oficial. Solo aparece para
     | los socios que aceptaron avisos y tienen un celular válido.
     |
-    | Reemplazos: :nombre (nombre del socio), :gimnasio (gym.name) y :fecha
-    | (vencimiento, dd/mm/aaaa).
+    | Reemplazos: :nombre (nombre del socio), :gimnasio (gym.name), :fecha
+    | (vencimiento, dd/mm/aaaa), :saldo (lo que debe, en pesos) y :vence_saldo
+    | (fecha en la que quedó en pagarlo).
     |
     | expiring: el vencimiento es hoy o más adelante.
     | expired: el vencimiento ya pasó.
+    | balance: no venció, pero pagó una parte y debe el resto.
     | general: el socio no tiene vencimiento.
     |
     */
@@ -98,6 +100,7 @@ return [
     'whatsapp' => [
         'expiring' => '¡Hola :nombre! Te escribimos de :gimnasio para recordarte que tu cuota vence el :fecha. Podés renovarla en recepción o por transferencia. ¡Gracias!',
         'expired' => '¡Hola :nombre! Te escribimos de :gimnasio: tu cuota venció el :fecha. Cuando puedas, pasá por recepción para renovarla. ¡Te esperamos!',
+        'balance' => '¡Hola :nombre! Te escribimos de :gimnasio para recordarte que te queda un saldo de :saldo de tu cuota (quedamos para el :vence_saldo). Podés pagarlo en recepción o por transferencia. ¡Gracias!',
         'general' => '¡Hola :nombre! Te escribimos de :gimnasio.',
     ],
 
