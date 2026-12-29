@@ -515,7 +515,7 @@ Si sospechás que alguien registra ingresos desde su casa con una foto del carte
 
 ## Planes
 
-Están en **Admin del sitio → Planes**. Los planes activos son los que se ofrecen al crear una membresía y los que se muestran en el sitio público.
+Están en **Admin del sitio → Planes**. Los planes activos son los que se ofrecen al crear una membresía y los que se muestran en el sitio público. Los profes los ven con sus precios; solo un administrador puede crearlos, cambiarlos, darlos de baja o restaurarlos.
 
 ### Crear un plan
 
@@ -821,7 +821,9 @@ Las cuentas del personal se manejan desde **Admin del sitio → Personal**, que 
 | Inicio, clientes, cobros, membresías y cortesías | Sí | Sí |
 | Corregir y anular pagos, y corregir un saldo | No | Sí |
 | QR de ingreso | Sí | Sí |
-| Planes y anuncios | Sí | Sí |
+| Ver los planes y sus precios | Sí | Sí |
+| Crear, cambiar o dar de baja planes | No | Sí |
+| Anuncios | Sí | Sí |
 | Secciones de la página pública (Portada, Comunidad, Horarios, Opiniones) | No | Sí |
 | Personal y este manual | No | Sí |
 
@@ -837,7 +839,7 @@ Lo que un profe no puede usar no le aparece en el menú, y si abre la dirección
 | Destrabar a alguien del personal que perdió su celular | `php artisan staff:disable-two-factor su@email.com` |
 | Obligar al personal a usar verificación en dos pasos | Hoy es opcional. Para obligarla: `STAFF_TWO_FACTOR_REQUIRED=true` en el `.env` y `php artisan config:cache` |
 | Cambiar cómo se presenta el gimnasio en los avisos por WhatsApp | `GYM_NAME=...` en el `.env` y `php artisan config:cache`. Los textos están en `config/gym.php` (`whatsapp`) |
-| Borrar los clientes y anuncios de ejemplo | `php artisan demo:remove` |
+| Borrar los clientes, anuncios y productos de ejemplo | `php artisan demo:remove` |
 | Correr a mano el cierre de meses | `php artisan memberships:update-completed-cycles` |
 | Correr a mano la red de seguridad de renovaciones | `php artisan memberships:renew-credits` |
 | Comprobar que las tareas automáticas están programadas | `php artisan schedule:list` |

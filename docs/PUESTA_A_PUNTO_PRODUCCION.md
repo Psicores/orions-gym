@@ -156,8 +156,8 @@ php artisan filament:optimize # componentes e íconos de Filament en caché
 
 ## 9. Arranque limpio con datos reales
 
-- [ ] `SEED_DEMO_DATA=false` y `php artisan demo:remove` (borra clientes y anuncios de ejemplo).
-- [ ] Verificar que no quedan productos `DEMO-…` en Kiosco → Productos.
+- [ ] `SEED_DEMO_DATA=false` y `php artisan demo:remove` (borra clientes, anuncios y productos de ejemplo).
+- [ ] Revisar los productos de ejemplo que el comando avise que no borró (con ventas o editados).
 - [ ] Crear las cuentas del personal (Personal) con su rol.
 - [ ] Cargar planes reales, socios, productos y stock inicial (conteo del día anterior).
 - [ ] Crear los puntos de acceso e **imprimir los QR con el dominio definitivo**.

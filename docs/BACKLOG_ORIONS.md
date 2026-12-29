@@ -11,7 +11,7 @@ que hay en esta carpeta es vieja: no usarla para saber qué falta.
 | --- | --- | --- | --- | --- |
 | ORI-01 | Pago adelantado | P0 | — | Hecha en `feature/pago-adelantado`; falta revisar, unir a `master` y desplegar |
 | ORI-02 | Anular o corregir un pago de cuota | P0 | — | Hecha en `feature/anular-pagos`; falta revisar, unir a `master` y desplegar |
-| ORI-03 | `demo:remove` también borra el kiosco de ejemplo | P0 | 0,5 | Pendiente |
+| ORI-03 | `demo:remove` también borra el kiosco de ejemplo | P0 | — | Hecha |
 | ORI-04 | Congelar la membresía | P1 | 1–2 | Pendiente, con decisiones por tomar |
 | ORI-05 | Tablero del dueño | P1 | 3–4 | Pendiente |
 | ORI-06 | Rachas y desafíos | P2 | 2–3 | Idea |
@@ -19,6 +19,7 @@ que hay en esta carpeta es vieja: no usarla para saber qué falta.
 | ORI-08 | Reservas con cupo | — | — | Descartada el 29/12/2026: el gimnasio no tiene clases para reservar |
 | ORI-09 | Cobro de la cuota con Mercado Pago | P2 | 7–10 | Idea; incluye unificar antes los cobros |
 | ORI-10 | Pago de la cuota en partes, con saldo | P0 | — | Hecha en `feature/pago-en-partes`; falta revisar, unir a `master` y desplegar |
+| ORI-11 | Los precios de los planes los cambia solo un administrador | P0 | — | Hecha (`PlanPolicy`) |
 
 Orden sugerido: ORI-01, ORI-10, ORI-02, ORI-03, ORI-04 y ORI-05. Las cuatro primeras conviene cerrarlas antes de
 arrancar con socios reales, en enero de 2027.
@@ -114,16 +115,9 @@ ignora.
 
 ## ORI-03 · `demo:remove` también borra el kiosco de ejemplo · P0
 
-**Problema.** El comando borra clientes, anuncios y contenido de ejemplo, pero deja los productos del kiosco.
-
-**Archivos:** `app/Console/Commands/RemoveDemoData.php` y `database/seeders/DemoKioskSeeder.php` (usar
-`SKU_PREFIX`).
-
-**Aceptación:**
-
-- No queda ningún producto `DEMO-…` sin ventas, ni sus movimientos de stock. Contar también los dados de baja.
-- Un producto de ejemplo con ventas no se toca y se avisa en la salida.
-- Las categorías de ejemplo se borran solo si quedan vacías.
+**Hecho.** Borra los productos `DEMO-…`, sus movimientos de stock y las categorías de ejemplo vacías. No toca
+los que tienen ventas ni los que cambiaron de nombre o precio (el SKU no se ve en el panel, así que uno real
+puede conservarlo): los nombra en la salida.
 
 ## ORI-04 · Congelar la membresía · P1
 

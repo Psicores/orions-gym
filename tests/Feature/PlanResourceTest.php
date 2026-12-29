@@ -24,7 +24,7 @@ class PlanResourceTest extends TestCase
     {
         parent::setUp();
 
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->admin()->create());
     }
 
     public function test_plans_are_managed_from_a_single_page_without_create_or_edit_routes(): void

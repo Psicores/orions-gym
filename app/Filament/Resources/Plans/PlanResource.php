@@ -144,6 +144,7 @@ class PlanResource extends Resource
      * - Se puede buscar por nombre, editar un plan en una ventana modal, darlo de baja
      *   (baja lógica) o restaurarlo, todo sin salir del listado.
      *   No hay borrado definitivo, para no romper el historial de membresías.
+     * - Un profe solo ve el listado: los botones son de los administradores (ver PlanPolicy).
      *
      * @param  Table  $table  Tabla vacía que entrega Filament.
      * @return Table La tabla configurada con columnas y acciones.

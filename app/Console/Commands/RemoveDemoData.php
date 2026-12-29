@@ -7,18 +7,24 @@ use App\Models\Attendance;
 use App\Models\Client;
 use App\Models\Membership;
 use App\Models\Payment;
+use App\Models\Product;
+use App\Models\ProductCategory;
+use App\Models\SaleItem;
 use App\Models\SiteContent;
+use App\Models\StockMovement;
 use Database\Seeders\DemoAnnouncementSeeder;
 use Database\Seeders\DemoClientSeeder;
+use Database\Seeders\DemoKioskSeeder;
 use Database\Seeders\DemoSiteContentSeeder;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 #[Signature('demo:remove {--force : No pide confirmación}')]
-#[Description('Borra definitivamente los clientes y anuncios de ejemplo que carga el seed')]
+#[Description('Borra definitivamente los clientes, anuncios y productos de ejemplo que carga el seed')]
 class RemoveDemoData extends Command
 {
     /**
@@ -39,7 +45,11 @@ class RemoveDemoData extends Command
      * - Ya no existe el contenido de ejemplo de la página pública (ver DemoSiteContentSeeder):
      *   solo se borra una sección si sigue exactamente igual al ejemplo; si alguien la editó
      *   desde el panel, se la considera real y no se toca.
-     * - No toca ningún otro cliente, anuncio, plan ni cuenta del personal.
+     * - Ya no existen los productos de ejemplo del kiosco (ver DemoKioskSeeder), tampoco los dados de
+     *   baja, ni sus movimientos de stock. No se borran los que tienen ventas ni los que alguien
+     *   editó (otro nombre o precio): los informa, para revisarlos a mano.
+     * - Ya no existen las categorías de ejemplo que quedaron sin ningún producto.
+     * - No toca ningún otro cliente, anuncio, producto, plan ni cuenta del personal.
      * - Sin --force pide confirmación; si se responde que no, no borra nada.
      * - Para que un seed posterior no los vuelva a crear, SEED_DEMO_DATA no tiene que estar en
      *   true en el .env (ver config/gym.php).
@@ -49,7 +59,7 @@ class RemoveDemoData extends Command
     public function handle(): int
     {
         // Es un borrado definitivo: pide confirmación salvo que venga --force.
-        if (! $this->option('force') && ! $this->confirm('Se van a borrar definitivamente los clientes y anuncios de ejemplo. ¿Seguir?')) {
+        if (! $this->option('force') && ! $this->confirm('Se van a borrar definitivamente los clientes, anuncios y productos de ejemplo. ¿Seguir?')) {
             // Sale sin tocar nada.
             $this->components->info('No se borró nada.');
 
@@ -83,6 +93,9 @@ class RemoveDemoData extends Command
             ->filter(fn (SiteContent $content): bool => (DemoSiteContentSeeder::CONTENT[$content->section->value] ?? null) === $content->data)
             ->each->delete();
 
+        // Productos de ejemplo del kiosco: los que se borraron y los que hay que revisar.
+        [$products, $kept] = $this->removeKioskProducts();
+
         // Banners de ejemplo copiados al disco público.
         Storage::disk('public')->delete(array_map(
             fn (string $file): string => 'announcements/'.$file,
@@ -90,8 +103,55 @@ class RemoveDemoData extends Command
         ));
 
         // Informa cuánto borró.
-        $this->components->info('Clientes de ejemplo borrados: '.count($clientIds).'. Anuncios de ejemplo borrados: '.$announcements.'.');
+        $this->components->info('Clientes de ejemplo borrados: '.count($clientIds).'. Anuncios de ejemplo borrados: '.$announcements.'. Productos de ejemplo borrados: '.$products.'.');
+
+        // Avisa los que no se tocaron.
+        if ($kept !== []) {
+            // Con el nombre, porque el SKU no se ve en el panel.
+            $this->components->warn('Productos de ejemplo que no se borraron porque tienen ventas o fueron editados: '.implode(', ', $kept).'. Si no los usás, dalos de baja desde Kiosco → Productos.');
+        }
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Borra los productos de ejemplo del kiosco y las categorías de ejemplo que quedan vacías.
+     *
+     * Precondiciones:
+     * - Existen las tablas del kiosco.
+     *
+     * Postcondiciones:
+     * - Se borraron, con sus movimientos de stock, los productos de ejemplo sin ventas y sin editar
+     *   (ver DemoKioskSeeder::isUntouched()), incluidos los dados de baja.
+     * - Se borraron las categorías de ejemplo sin ningún producto, contando los dados de baja.
+     * - Todo se guarda junto: si algo falla, no se borra nada.
+     *
+     * @return array{0: int, 1: list<string>} Cuántos borró y los nombres de los que dejó.
+     */
+    private function removeKioskProducts(): array
+    {
+        // Productos, movimientos y categorías, o todo o nada.
+        return DB::transaction(function (): array {
+            // Productos con SKU de ejemplo, separados en borrables y a revisar.
+            [$removable, $kept] = Product::withTrashed()
+                ->where('sku', 'like', DemoKioskSeeder::SKU_PREFIX.'%')
+                ->orderBy('sku')
+                ->get()
+                ->partition(fn (Product $product): bool => DemoKioskSeeder::isUntouched($product)
+                    && ! SaleItem::query()->where('product_id', $product->getKey())->exists());
+
+            // Primero los movimientos, por la clave foránea; después los productos, de forma definitiva.
+            StockMovement::query()->whereIn('product_id', $removable->modelKeys())->delete();
+            $removable->each(fn (Product $product) => $product->forceDelete());
+
+            // Categorías de ejemplo en las que no queda nada, ni siquiera dado de baja.
+            ProductCategory::query()
+                ->whereIn('nombre', DemoKioskSeeder::CATEGORIES)
+                ->whereDoesntHave('products', fn (Builder $query): Builder => $query->withTrashed())
+                ->delete();
+
+            // Cuántos se fueron y cuáles quedaron.
+            return [$removable->count(), $kept->pluck('nombre')->values()->all()];
+        });
     }
 }

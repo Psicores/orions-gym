@@ -11,8 +11,8 @@ Sistema de gestión del gimnasio Orions. Tiene tres partes:
 Todos entran por la misma pantalla, `/ingresar`: el socio va a su portal y el personal al panel.
 
 Hay dos tipos de cuenta: **personal** y **socios**. El personal tiene dos roles: **Administrador**
-(todo el panel, incluidas la página pública, las cuentas del personal y el manual) y **Profe**
-(clientes, cobros, membresías, cortesías, QR de ingreso, planes y anuncios). Las cuentas del
+(todo el panel, incluidos los precios de los planes, la página pública, las cuentas del personal y el manual) y **Profe**
+(clientes, cobros, membresías, cortesías, QR de ingreso y anuncios; ve los planes, pero no los cambia). Las cuentas del
 personal se crean desde el panel, en Admin del sitio → Personal.
 
 ## Índice
@@ -276,8 +276,9 @@ código y cualquiera podría entrar al portal con ellos. Para borrarlos:
 php artisan demo:remove
 ```
 
-Borra definitivamente los clientes de ejemplo (con sus membresías, pagos y asistencias) y los
-anuncios de ejemplo. No toca nada más. Un cliente de ejemplo al que se le cambió el email desde
+Borra definitivamente los clientes de ejemplo (con sus membresías, pagos y asistencias), los
+anuncios de ejemplo y los productos de ejemplo del kiosco (`DemoKioskSeeder`) con su stock. Los
+productos con ventas o editados desde el panel no se borran: el comando los nombra. No toca nada más. Un cliente de ejemplo al que se le cambió el email desde
 el panel se considera real y no se borra.
 
 ## Despliegue en Hostinger
@@ -365,7 +366,7 @@ ninguna copia) y `APP_KEY` (no va en la copia; sin ella no se leen las observaci
 | Comando | Para qué |
 | --- | --- |
 | `php artisan migrate:status` | Ver qué migraciones faltan aplicar |
-| `php artisan demo:remove` | Borrar los clientes y anuncios de ejemplo |
+| `php artisan demo:remove` | Borrar los clientes, anuncios y productos de ejemplo |
 | `php artisan clients:import socios.csv --plan="3_por_semana=3 días" --dry-run` | Simular la importación de socios desde un CSV (sin `--dry-run`, los guarda) |
 | `php artisan staff:create-admin` | Crear una cuenta de administrador (pide nombre, email y contraseña; no carga nada más) |
 | `php artisan db:seed --force` | Recrear el administrador del `.env` y los planes base que falten |
