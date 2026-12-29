@@ -9,8 +9,8 @@ que hay en esta carpeta es vieja: no usarla para saber qué falta.
 
 | ID | Tarea | Prioridad | Días | Estado |
 | --- | --- | --- | --- | --- |
-| ORI-01 | Pago adelantado | P0 | — | Hecha en `feature/pago-adelantado`; falta revisar, unir a `master` y desplegar |
-| ORI-02 | Anular o corregir un pago de cuota | P0 | — | Hecha en `feature/anular-pagos`; falta revisar, unir a `master` y desplegar |
+| ORI-01 | Pago adelantado | P0 | — | Hecha, en `master`; falta probarla a mano y copiarla a la plantilla |
+| ORI-02 | Anular o corregir un pago de cuota | P0 | — | Hecha, en `master`; falta probarla a mano y copiarla a la plantilla |
 | ORI-03 | `demo:remove` también borra el kiosco de ejemplo | P0 | — | Hecha |
 | ORI-04 | Congelar la membresía | P1 | 1–2 | Pendiente, con decisiones por tomar |
 | ORI-05 | Tablero del dueño | P1 | 3–4 | Pendiente |
@@ -18,11 +18,11 @@ que hay en esta carpeta es vieja: no usarla para saber qué falta.
 | ORI-07 | Gastos y resultado del mes | P2 | 3–5 | Idea |
 | ORI-08 | Reservas con cupo | — | — | Descartada el 29/12/2026: el gimnasio no tiene clases para reservar |
 | ORI-09 | Cobro de la cuota con Mercado Pago | P2 | 7–10 | Idea; incluye unificar antes los cobros |
-| ORI-10 | Pago de la cuota en partes, con saldo | P0 | — | Hecha en `feature/pago-en-partes`; falta revisar, unir a `master` y desplegar |
+| ORI-10 | Pago de la cuota en partes, con saldo | P0 | — | Hecha, en `master`; falta probarla a mano y copiarla a la plantilla |
 | ORI-11 | Los precios de los planes los cambia solo un administrador | P0 | — | Hecha (`PlanPolicy`) |
 
-Orden sugerido: ORI-01, ORI-10, ORI-02, ORI-03, ORI-04 y ORI-05. Las cuatro primeras conviene cerrarlas antes de
-arrancar con socios reales, en enero de 2027.
+Orden sugerido: ORI-04 y ORI-05. ORI-01, ORI-02, ORI-03, ORI-10 y ORI-11 ya están en `master`: antes de
+arrancar con socios reales, en enero de 2027, falta probarlas a mano.
 
 **Dónde se hace cada una.** Los arreglos (ORI-01 a ORI-03 y ORI-10) van en este repo y después se copian a
 `gym-plantilla`. Los módulos grandes (ORI-07 y ORI-09) conviene hacerlos directamente en la plantilla,
@@ -33,7 +33,6 @@ plantilla: no repetirlo acá.
 
 ```bash
 git clone git@github.com:Psicores/orions-gym.git && cd orions-gym
-git switch feature/anular-pagos         # incluye pago adelantado y en partes; hasta que esté en master
 composer install && npm install
 cp .env.example .env && php artisan key:generate   # completar base de datos y ADMIN_*
 php artisan migrate && php artisan db:seed
@@ -72,11 +71,6 @@ tiene que sumar un mes. El resto de un pago en partes tiene su propia opción (O
 **Falta:**
 
 - [ ] Probarlo a mano en el panel y en el portal.
-- [ ] Unir a `master` y subir.
-- [ ] En el servidor, correr `php artisan migrate --force` **apenas se publique**. Hasta que exista la
-      columna `memberships.fin_ciclo_actual`, fallan los cobros que renuevan o adelantan un mes.
-- [ ] Verificar si las dos migraciones del 27/12 (email y nacimiento opcionales, DNI sin puntos) ya
-      corrieron en el servidor: `php artisan migrate:status`.
 - [ ] Copiarlo a `gym-plantilla`.
 
 ## ORI-10 · Pago de la cuota en partes · P0
@@ -89,9 +83,6 @@ ignora.
 **Falta:**
 
 - [ ] Probarlo a mano en el panel y en el portal.
-- [ ] Unir a `master` y subir, junto con ORI-01.
-- [ ] En el servidor, correr `php artisan migrate --force` **apenas se publique**: hasta que existan las
-      columnas nuevas, fallan el Escritorio, la ficha del cliente y los cobros.
 - [ ] Copiarlo a `gym-plantilla`.
 
 ## ORI-02 · Anular o corregir un pago de cuota · P0
@@ -109,8 +100,6 @@ ignora.
 **Falta:**
 
 - [ ] Probarlo a mano en el panel.
-- [ ] Unir a `master` y subir, junto con ORI-01 y ORI-10, y correr `php artisan migrate --force` apenas se
-      publique.
 - [ ] Copiarlo a `gym-plantilla` (allá es BAS-04).
 
 ## ORI-03 · `demo:remove` también borra el kiosco de ejemplo · P0
