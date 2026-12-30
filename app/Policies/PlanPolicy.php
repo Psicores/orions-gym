@@ -66,6 +66,18 @@ class PlanPolicy
     }
 
     /**
+     * Aumentar los precios de varios planes a la vez.
+     *
+     * Postcondiciones:
+     * - true solo para administradores. No modifica nada.
+     */
+    public function increasePrices(User $user): bool
+    {
+        // Solo administradores.
+        return $user->isSiteAdmin();
+    }
+
+    /**
      * Dar de baja un plan (baja lógica).
      *
      * Postcondiciones:

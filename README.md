@@ -179,6 +179,7 @@ descuento a quien paga en efectivo) y créditos (ingresos por mes). `999`
 créditos significa pase libre. Se pueden editar, dar de baja y restaurar; un plan dado de baja
 deja de ofrecerse pero se conserva en las membresías viejas. Los planes activos se muestran en el
 sitio público.
+**Aumentar precios** cambia varios planes juntos por porcentaje, con vista previa (solo administradores).
 
 **Anuncios.** Avisos que ven los socios en el inicio de su portal y el público en el botón
 “Novedades” del sitio. Cada anuncio lleva título (obligatorio), texto con formato, imagen (JPG,

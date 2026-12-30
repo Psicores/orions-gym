@@ -602,6 +602,19 @@ Están en **Admin del sitio → Planes**. Los planes activos son los que se ofre
 
 El precio nuevo se sugiere en los próximos cobros. **Las membresías ya vendidas no cambian:** conservan sus fechas y sus créditos hasta la próxima renovación.
 
+### Aumentar los precios de varios planes juntos
+
+1. En **Planes**, marcá los planes con la casilla de la izquierda.
+2. Abrí las **acciones** que aparecen arriba de la lista y elegí **Aumentar precios**.
+3. Escribí el **Aumento** en porcentaje, por ejemplo 15.
+4. Elegí el **Redondeo** (sin redondeo, a $ 100, a $ 500 o a $ 1.000) y si **se aplica** al precio de lista, al de efectivo o a los dos.
+5. Mirá la **vista previa**: muestra el precio actual tachado y el nuevo de cada plan.
+6. Tocá **Guardar**.
+
+Se guarda exactamente lo que muestra la vista previa, en todos los planes o en ninguno. El redondeo va al valor más cercano, pero nunca deja un precio igual o más bajo. Un plan sin precio en efectivo sigue sin tenerlo.
+
+**Los precios nuevos se ven enseguida en la página pública** y se sugieren en los próximos cobros. Los pagos y los saldos que ya están cargados no cambian. No hay un botón para deshacerlo: si te equivocaste, corregí cada plan con **Editar**.
+
 ### Dar de baja un plan
 
 1. En el listado, hacé clic en **Borrar** en la fila del plan y confirmá.
