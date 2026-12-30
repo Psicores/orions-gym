@@ -21,6 +21,7 @@ use App\Models\AccessPoint;
 use App\Models\Client;
 use App\Models\Membership;
 use App\Models\MembershipFreeze;
+use App\Models\Plan;
 use App\Models\User;
 use App\Services\Payments\PaymentCorrectionService;
 use Filament\Actions\DeleteAction;
@@ -52,8 +53,8 @@ class MembershipFreezeTest extends TestCase
         $this->travelTo('2027-01-02 10:00');
         $this->staff = User::factory()->create(['name' => 'Caro Recepción']);
         $this->client = Client::factory()->entrenando()->create(['acepta_avisos_whatsapp' => true]);
-        // Vence en 10 días y le quedan 7 clases.
-        $this->membership = Membership::factory()->for($this->client)->create([
+        // Vence en 10 días y le quedan 7 de sus 12 clases (plan fijo: un pase libre no reinicia créditos).
+        $this->membership = Membership::factory()->for($this->client)->for(Plan::factory()->state(['creditos_otorgados' => 12]))->create([
             'fecha_inicio' => '2026-12-12',
             'fecha_vencimiento' => '2027-01-12',
             'creditos_disponibles' => 7,

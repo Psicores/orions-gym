@@ -834,6 +834,58 @@ class Client extends Authenticatable
     }
 
     /**
+     * Rutinas del socio: la activa y las del historial, de la más nueva a la más vieja.
+     *
+     * Precondiciones:
+     * - Existe la tabla routines con la columna client_id.
+     *
+     * Postcondiciones:
+     * - Devuelve la relación, sin ejecutar la consulta. No modifica datos.
+     *
+     * @return HasMany<Routine, $this>
+     */
+    public function routines(): HasMany
+    {
+        // Rutinas de este socio, nunca plantillas, las más nuevas primero.
+        return $this->hasMany(Routine::class)->where('es_plantilla', false)->latest('fecha_inicio')->latest('id');
+    }
+
+    /**
+     * Días de rutina que el socio marcó como hechos, con sus cargas.
+     *
+     * Precondiciones:
+     * - Existe la tabla routine_sessions.
+     *
+     * Postcondiciones:
+     * - Devuelve la relación, sin ejecutar la consulta. No modifica datos.
+     *
+     * @return HasMany<RoutineSession, $this>
+     */
+    public function routineSessions(): HasMany
+    {
+        // Busca en routine_sessions las filas de este socio.
+        return $this->hasMany(RoutineSession::class);
+    }
+
+    /**
+     * Rutina activa del socio (sin fecha de fin), si tiene.
+     *
+     * Precondiciones:
+     * - Existe la tabla routines.
+     *
+     * Postcondiciones:
+     * - Devuelve la relación; $client->activeRoutine es la rutina o null. No modifica datos.
+     *
+     * @return HasOne<Routine, $this>
+     */
+    public function activeRoutine(): HasOne
+    {
+        // La rutina de socio sin fecha de fin (la más nueva, por si hubiera más de una). El filtro
+        // va dentro de ofMany(): si fuera afuera, una rutina del historial más nueva la taparía.
+        return $this->hasOne(Routine::class)->ofMany(['id' => 'max'], fn (Builder $query) => $query->where('es_plantilla', false)->whereNull('fecha_fin'));
+    }
+
+    /**
      * Membresía vigente del cliente: la abierta (no vencida) que empezó más recientemente.
      *
      * Solo sirve para mostrar (ficha del cliente, acciones rápidas); no cambia cómo se cobra

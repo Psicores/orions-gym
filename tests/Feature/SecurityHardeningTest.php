@@ -127,7 +127,7 @@ class SecurityHardeningTest extends TestCase
         $this->assertSame(0, Client::withTrashed()->where('email', DemoClientSeeder::emailFor('30100001'))->count());
         $this->assertSame(0, Payment::query()->where('client_id', '!=', $keptDemoClient->id)->count());
         $this->assertSame(0, Membership::query()->whereNotIn('client_id', [$keptDemoClient->id, $realClient->id])->count());
-        $this->assertSame(1, Attendance::query()->count());
+        $this->assertSame(1, Attendance::query()->where('client_id', '!=', $keptDemoClient->id)->count());
         $this->assertSame([$realAnnouncement->id], Announcement::query()->pluck('id')->all());
         $this->assertTrue(Plan::query()->where('nombre', '3 días')->exists());
         $this->assertSame(1, User::query()->count());
@@ -142,7 +142,7 @@ class SecurityHardeningTest extends TestCase
         $this->seed();
 
         $this->artisan('demo:remove')
-            ->expectsConfirmation('Se van a borrar definitivamente los clientes, anuncios y productos de ejemplo. ¿Seguir?', 'no')
+            ->expectsConfirmation('Se van a borrar definitivamente los clientes, rutinas, anuncios y productos de ejemplo. ¿Seguir?', 'no')
             ->assertSuccessful();
 
         $this->assertSame(12, Client::withTrashed()->count());

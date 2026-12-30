@@ -29,9 +29,10 @@ class DatabaseSeeder extends Seeder
      * - Existe un usuario con el email del administrador (si las variables ADMIN_* están
      *   completas; si falta alguna, lo avisa y sigue con el resto), con el email verificado
      *   (puede entrar al panel /admin). No crea ninguna otra cuenta.
-     * - Existen los tres planes base (ver PlanSeeder).
+     * - Existen los tres planes base (ver PlanSeeder) y el catálogo base de ejercicios (ver ExerciseSeeder).
      * - Si config('gym.seed_demo_data') es true (se enciende con SEED_DEMO_DATA=true en .env;
      *   por defecto está apagado), existen además los clientes de ejemplo (ver DemoClientSeeder)
+     *   con sus rutinas y su progreso (ver DemoRoutineSeeder),
      *   los anuncios de ejemplo (ver DemoAnnouncementSeeder) y los horarios, dirección y opiniones
      *   de ejemplo de la página pública (ver DemoSiteContentSeeder). Se borran con "php artisan demo:remove".
      * - Intenta crear el enlace public/storage si falta, para que se vean las imágenes; si el
@@ -46,6 +47,8 @@ class DatabaseSeeder extends Seeder
         $this->seedAdministrator();
         // Carga los planes base del catálogo.
         $this->call(PlanSeeder::class);
+        // Carga el catálogo base de ejercicios de las rutinas.
+        $this->call(ExerciseSeeder::class);
 
         // Datos de ejemplo: solo si se pidieron con SEED_DEMO_DATA=true.
         if (config('gym.seed_demo_data')) {
@@ -53,6 +56,8 @@ class DatabaseSeeder extends Seeder
             if (User::query()->exists()) {
                 // Clientes de ejemplo que cubren todos los estados.
                 $this->call(DemoClientSeeder::class);
+                // Plantillas de rutina de ejemplo, y semanas de progreso para algunos de esos clientes.
+                $this->call(DemoRoutineSeeder::class);
             } else {
                 // Sin cuentas avisa y sigue: no corta el resto de la carga.
                 $this->command?->warn('No se cargaron los clientes de ejemplo: primero tiene que existir el administrador (variables ADMIN_* de .env).');

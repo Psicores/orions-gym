@@ -13,6 +13,9 @@
     .orions-kiosk-btn, .orions-tachado y .orions-sale-*: botón "Kiosco" de la barra superior y
     detalle de una venta en el historial (la pantalla de venta trae sus propios estilos).
 
+    .rutina-*: rutina completa de solo lectura y progreso del socio en la ficha del cliente
+    (pestaña Rutina → Ver y Progreso).
+
     .orions-modal: ventana modal con cabecera en el color principal, sólido (el mismo tono de los
     botones). El cuerpo y el pie conservan el fondo normal del panel. Se activa en una acción con
     ->extraModalWindowAttributes(['class' => 'orions-modal']).
@@ -63,6 +66,99 @@
     /* Solo el importe va tachado; la aclaración de abajo ("Anulada") se lee normal. */
     .orions-tachado .fi-ta-text-item {
         text-decoration: line-through;
+    }
+
+    /* Rutina completa (ficha del cliente → Rutina → Ver): un bloque por día, ejercicios numerados. */
+    .rutina {
+        display: grid;
+        gap: 1rem;
+        font-size: 0.875rem;
+    }
+
+    .rutina-meta {
+        display: grid;
+        gap: 0.25rem;
+    }
+
+    .rutina-notas,
+    .rutina-nota,
+    .rutina-vacia {
+        color: var(--gray-500);
+    }
+
+    .rutina-dia h3 {
+        margin-bottom: 0.375rem;
+        padding-bottom: 0.25rem;
+        border-bottom: 1px solid var(--gray-200);
+        font-weight: 700;
+    }
+
+    .dark .rutina-dia h3 {
+        border-color: var(--gray-700);
+    }
+
+    .rutina-dia ol {
+        display: grid;
+        gap: 0.5rem;
+        padding-inline-start: 1.25rem;
+        list-style: decimal;
+    }
+
+    .rutina-dia li {
+        display: grid;
+    }
+
+    .rutina-ejercicio {
+        font-weight: 600;
+    }
+
+    .rutina-ejercicio em {
+        color: var(--gray-500);
+        font-weight: 400;
+    }
+
+    .rutina-detalle {
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* Progreso (ficha → Rutina → Progreso): tabla con una línea chica por ejercicio. */
+    .rutina-progreso {
+        width: 100%;
+        border-collapse: collapse;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .rutina-progreso th {
+        padding-bottom: 0.375rem;
+        border-bottom: 1px solid var(--gray-200);
+        color: var(--gray-500);
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-align: start;
+    }
+
+    .dark .rutina-progreso th {
+        border-color: var(--gray-700);
+    }
+
+    .rutina-progreso td {
+        padding-block: 0.5rem;
+        padding-inline-end: 0.75rem;
+        vertical-align: middle;
+    }
+
+    .rutina-progreso td .rutina-notas {
+        display: block;
+        font-size: 0.75rem;
+    }
+
+    .rutina-progreso svg {
+        color: var(--primary-500);
+    }
+
+    .rutina-sube {
+        color: var(--success-600);
+        font-weight: 600;
     }
 
     /* Detalle de una venta del kiosco (ventana del historial). */

@@ -2,15 +2,17 @@
     Layout del portal del socio (/mi-perfil): pensado 100 % para el celular.
 
     Arriba, el logo y el acceso a "Mi cuenta"; abajo, fija, la barra de navegación con Inicio,
-    Escanear QR (botón central) e Historial. Lo usan los componentes Livewire Member* con
+    Rutina, Escanear QR (botón central), Historial y Cuenta. Lo usan los componentes Livewire Member* con
     #[Layout('layouts::member')]; $slot es la pantalla y $title su título.
 --}}
 @php
     // Enlaces de la barra inferior, en el orden en que se muestran.
     $navegacion = [
         ['ruta' => 'member.dashboard', 'texto' => 'Inicio', 'icono' => 'heroicon-o-home'],
+        ['ruta' => 'member.routine', 'texto' => 'Rutina', 'icono' => 'heroicon-o-clipboard-document-list'],
         ['ruta' => 'member.scan', 'texto' => 'Escanear QR', 'icono' => 'heroicon-o-qr-code', 'destacado' => true],
         ['ruta' => 'member.history', 'texto' => 'Historial', 'icono' => 'heroicon-o-clock'],
+        ['ruta' => 'member.account', 'texto' => 'Cuenta', 'icono' => 'heroicon-o-user'],
     ];
 @endphp
 <!DOCTYPE html>
@@ -51,7 +53,7 @@
         </div>
 
         <nav aria-label="Portal del socio" class="fixed inset-x-0 bottom-0 z-10 border-t border-carbon-700 bg-carbon-800/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
-            <ul class="mx-auto grid max-w-md grid-cols-3">
+            <ul class="mx-auto grid max-w-md grid-cols-5">
                 @foreach ($navegacion as $enlace)
                     @php($activo = request()->routeIs($enlace['ruta']))
                     <li>

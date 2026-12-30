@@ -23,8 +23,9 @@ class SecurityHeaders
      * Política completa, por ahora solo en modo aviso: todo tiene que venir del propio sitio.
      * Scripts y estilos en línea siguen permitidos porque los usan Livewire, Alpine y Filament;
      * lo que se gana es que la página no pueda cargar ni mandar datos a otros dominios.
-     * Las únicas excepciones son las imágenes en data:/blob: (vistas previas de subidas) y
-     * Google Maps en un marco (el mapa de la landing, cuando se cargue).
+     * Las únicas excepciones son las imágenes en data:/blob: (vistas previas de subidas),
+     * Google Maps en un marco (el mapa de la landing, cuando se cargue) y los videos de YouTube
+     * sin cookies (youtube-nocookie.com) de los ejercicios en "Mi rutina".
      *
      * @var array<string, string>
      */
@@ -36,7 +37,7 @@ class SecurityHeaders
         'font-src' => "'self' data:",
         'media-src' => "'self' blob:",
         'connect-src' => "'self'",
-        'frame-src' => "'self' https://www.google.com",
+        'frame-src' => "'self' https://www.google.com https://www.youtube-nocookie.com",
         'worker-src' => "'self' blob:",
         'manifest-src' => "'self'",
         'object-src' => "'none'",

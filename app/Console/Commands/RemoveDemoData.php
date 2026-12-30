@@ -9,12 +9,14 @@ use App\Models\Membership;
 use App\Models\Payment;
 use App\Models\Product;
 use App\Models\ProductCategory;
+use App\Models\Routine;
 use App\Models\SaleItem;
 use App\Models\SiteContent;
 use App\Models\StockMovement;
 use Database\Seeders\DemoAnnouncementSeeder;
 use Database\Seeders\DemoClientSeeder;
 use Database\Seeders\DemoKioskSeeder;
+use Database\Seeders\DemoRoutineSeeder;
 use Database\Seeders\DemoSiteContentSeeder;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -24,7 +26,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 #[Signature('demo:remove {--force : No pide confirmación}')]
-#[Description('Borra definitivamente los clientes, anuncios y productos de ejemplo que carga el seed')]
+#[Description('Borra definitivamente los clientes, rutinas, anuncios y productos de ejemplo que carga el seed')]
 class RemoveDemoData extends Command
 {
     /**
@@ -41,6 +43,9 @@ class RemoveDemoData extends Command
      *   baja, ni sus membresías, pagos, asistencias y anuncios cerrados. Solo se borra un cliente
      *   si conserva el DNI y el email de ejemplo (demo<DNI>@example.com): si alguien le cambió el
      *   email desde el panel, se lo considera real y no se toca.
+     *   Sus rutinas y su progreso se van con ellos.
+     * - Ya no existen las plantillas de rutina de ejemplo (ver DemoRoutineSeeder::TEMPLATES), tampoco las
+     *   dadas de baja. Las copias que tenga un cliente real y el catálogo de ejercicios se conservan.
      * - Ya no existen los anuncios de ejemplo (ver DemoAnnouncementSeeder::TITLES) ni sus dos banners.
      * - Ya no existe el contenido de ejemplo de la página pública (ver
      *   DemoSiteContentSeeder::isUntouched()): solo se borra una sección si sigue igual al
@@ -59,7 +64,7 @@ class RemoveDemoData extends Command
     public function handle(): int
     {
         // Es un borrado definitivo: pide confirmación salvo que venga --force.
-        if (! $this->option('force') && ! $this->confirm('Se van a borrar definitivamente los clientes, anuncios y productos de ejemplo. ¿Seguir?')) {
+        if (! $this->option('force') && ! $this->confirm('Se van a borrar definitivamente los clientes, rutinas, anuncios y productos de ejemplo. ¿Seguir?')) {
             // Sale sin tocar nada.
             $this->components->info('No se borró nada.');
 
@@ -83,6 +88,8 @@ class RemoveDemoData extends Command
             Membership::query()->whereIn('client_id', $clientIds)->delete();
             // Después los clientes, de forma definitiva (no como baja).
             Client::withTrashed()->whereIn('id', $clientIds)->forceDelete();
+            // Plantillas de rutina de ejemplo, por nombre (las rutinas de los clientes se fueron con ellos).
+            Routine::withTrashed()->where('es_plantilla', true)->whereIn('nombre', array_keys(DemoRoutineSeeder::TEMPLATES))->forceDelete();
 
             // Anuncios de ejemplo, por título.
             return Announcement::query()->whereIn('titulo', DemoAnnouncementSeeder::TITLES)->delete();

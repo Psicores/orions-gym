@@ -9,6 +9,7 @@ use App\Livewire\MemberAccount;
 use App\Livewire\MemberCheckIn;
 use App\Livewire\MemberDashboard;
 use App\Livewire\MemberHistory;
+use App\Livewire\MemberRoutine;
 use App\Livewire\MemberScan;
 use App\Livewire\MemberYear;
 use App\Models\Announcement;
@@ -71,6 +72,8 @@ Route::middleware(['auth:client', EnsureMemberSessionIsCurrent::class])->group(f
         Route::livewire('/mi-perfil/historial', MemberHistory::class)->name('member.history');
         // Escanear el QR de ingreso.
         Route::livewire('/mi-perfil/escanear', MemberScan::class)->name('member.scan');
+        // Mi rutina: la rutina activa del socio, día por día, y su progreso.
+        Route::livewire('/mi-perfil/rutina', MemberRoutine::class)->name('member.routine');
         // "Mi año": ingresos del año, calendario de los doce meses e imagen para compartir.
         Route::livewire('/mi-perfil/mi-anio', MemberYear::class)->name('member.year');
         // Lo que abre el QR de un punto de acceso con la cámara del celular: confirma el ingreso.
