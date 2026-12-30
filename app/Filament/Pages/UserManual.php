@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Concerns\AdminOnly;
+use App\Models\Membership;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Pages\Page;
@@ -121,6 +122,9 @@ class UserManual extends Page
 
         // Texto del manual sin la primera línea de título "# ...", que repetiría el de la pantalla.
         $markdown = preg_replace('/\A#\s.*\R+/', '', (string) file_get_contents($path));
+
+        // Pone el tope de días para congelar (GYM_FREEZE_MAX_DAYS) donde dice {dias-congelamiento}.
+        $markdown = str_replace('{dias-congelamiento}', (string) Membership::maxFreezeDays(), $markdown);
 
         // Convierte a HTML (Markdown estilo GitHub: tablas, listas, citas).
         return str($markdown)->markdown(

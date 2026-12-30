@@ -40,6 +40,7 @@ class ClientsToCollect extends TableWidget
      *   temporal cuyo vencimiento ya pasó o cae dentro de los próximos 7 días, del más urgente
      *   (vencimiento más viejo) al menos urgente. También los que deben un saldo, aunque a su cuota
      *   le falte para vencer; se ordenan por la fecha en que quedaron en pagarlo, si es anterior.
+     *   Un Congelado solo aparece si debe un saldo: su cuota no corre, y se ordena por esa fecha.
      *   No incluye Inactivos ni clientes sin vencimiento.
      * - Cada fila muestra cliente y DNI, estado, vencimiento con la aclaración ("Venció hace
      *   5 días", en amarillo si ya pasó), el saldo que debe y el plan vigente, con el botón "Cobrar".
@@ -63,12 +64,15 @@ class ClientsToCollect extends TableWidget
             ->query(
                 Client::query()
                     // Solo los que siguen viniendo o deben (no los inactivos).
-                    ->whereIn('estado', [ClientStatusEnum::Entrenando, ClientStatusEnum::EnPausa, ClientStatusEnum::ActivoTemporal])
+                    ->whereIn('estado', [ClientStatusEnum::Entrenando, ClientStatusEnum::EnPausa, ClientStatusEnum::ActivoTemporal, ClientStatusEnum::Congelado])
                     // Con vencimiento cargado.
                     ->whereNotNull('fecha_vencimiento')
                     // Vencido, que vence de acá a 7 días, o que debe una parte.
                     ->where(fn (Builder $query): Builder => $query
-                        ->whereDate('fecha_vencimiento', '<=', today()->addDays(7))
+                        ->where(fn (Builder $query): Builder => $query
+                            ->whereDate('fecha_vencimiento', '<=', today()->addDays(7))
+                            // La cuota de un congelado no corre: solo cuenta por su saldo.
+                            ->where('estado', '!=', ClientStatusEnum::Congelado))
                         ->orWhereHas('memberships', fn (Builder $query): Builder => $query->owingBalance()))
                     // Saldos en la misma tanda, para no consultar por fila.
                     ->with('owingMemberships')
@@ -115,7 +119,7 @@ class ClientsToCollect extends TableWidget
                     // Debajo, cuánto falta o hace cuánto venció.
                     ->description(fn (Client $record): ?string => ClientResource::getExpirationHint($record))
                     // Amarillo suave si ya venció.
-                    ->color(fn (Client $record): ?string => $record->fecha_vencimiento?->isBefore(today()) ? 'warning' : null)
+                    ->color(ClientResource::getExpirationColor(...))
                     // Permite ordenar por vencimiento.
                     ->sortable(),
                 // Lo que falta de una cuota pagada en partes.
@@ -139,9 +143,10 @@ class ClientsToCollect extends TableWidget
                     // Texto cuando no tiene membresía vigente.
                     ->placeholder('—'),
             ])
-            // Primero los más urgentes: la fecha más vieja entre el vencimiento y la del saldo.
+            // Primero los más urgentes: la fecha más vieja entre el vencimiento y la del saldo (en un congelado, solo la del saldo).
             ->defaultSort(fn (Builder $query): Builder => $query->orderByRaw(
-                'case when proximo_saldo is not null and proximo_saldo < fecha_vencimiento then proximo_saldo else fecha_vencimiento end',
+                'case when proximo_saldo is not null and (estado = ? or proximo_saldo < fecha_vencimiento) then proximo_saldo else fecha_vencimiento end',
+                [ClientStatusEnum::Congelado->value],
             ))
             // Acciones de cada fila.
             ->recordActions([

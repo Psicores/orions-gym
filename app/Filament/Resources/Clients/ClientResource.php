@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Clients;
 
 use App\Enums\ClientStatusEnum;
+use App\Enums\MembershipStatusEnum;
 use App\Filament\Resources\Clients\Actions\RegisterPaymentAction;
 use App\Filament\Resources\Clients\Pages\EditClient;
 use App\Filament\Resources\Clients\Pages\ListClients;
@@ -181,8 +182,12 @@ class ClientResource extends Resource
                                 Select::make('estado')
                                     // Texto que ve el usuario sobre el campo.
                                     ->label('Estado')
-                                    // Las opciones salen del enum, con su nombre legible (getLabel).
-                                    ->options(ClientStatusEnum::class)
+                                    // Las opciones salen del enum, con su nombre legible (getLabel). Congelado
+                                    // no se elige a mano (se congela la membresía); solo figura si ya lo está.
+                                    ->options(fn (?Client $record): array => collect(ClientStatusEnum::cases())
+                                        ->reject(fn (ClientStatusEnum $status): bool => $status === ClientStatusEnum::Congelado && $record?->estado !== $status)
+                                        ->mapWithKeys(fn (ClientStatusEnum $status): array => [$status->value => $status->getLabel()])
+                                        ->all())
                                     // Al dar de alta, viene preseleccionado Inactivo.
                                     ->default(ClientStatusEnum::Inactivo)
                                     // No se puede guardar sin estado.
@@ -377,7 +382,7 @@ class ClientResource extends Resource
                             // Texto cuando no tiene vencimiento.
                             ->placeholder('Sin vencimiento')
                             // Amarillo suave si ya venció.
-                            ->color(fn (Client $record): ?string => $record->fecha_vencimiento?->isBefore(today()) ? 'warning' : null)
+                            ->color(self::getExpirationColor(...))
                             // Debajo, cuánto falta o hace cuánto venció (solo si está cerca o ya pasó).
                             ->belowContent(fn (Client $record): ?string => self::getExpirationHint($record)),
                     ]),
@@ -435,6 +440,31 @@ class ClientResource extends Resource
                             ->helperText(fn (Client $record): ?string => self::getBalanceHint($record))
                             // Si no debe nada, no aparece.
                             ->visible(fn (Client $record): bool => $record->pendingBalance() !== null),
+                        // Día de vuelta, solo si está congelada.
+                        TextEntry::make('currentMembership.activeFreeze.hasta_previsto')
+                            // Etiqueta del dato.
+                            ->label('Congelada hasta')
+                            // Formato día/mes/año.
+                            ->date('d/m/Y')
+                            // Mismo color que el estado.
+                            ->color('frozen')
+                            // Si no está congelada, no ocupa lugar.
+                            ->visible(fn (Client $record): bool => $record->currentMembership?->estado === MembershipStatusEnum::Congelada),
+                        // Historial de congelamientos, a todo el ancho.
+                        TextEntry::make('congelamientos')
+                            // Etiqueta del dato.
+                            ->label('Congelamientos')
+                            // Un renglón por cada uno, del más nuevo al más viejo.
+                            ->state(fn (Client $record): array => $record->membershipFreezes()->with('congeladaPor')->get()->map->summary()->all())
+                            // Uno debajo del otro.
+                            ->listWithLineBreaks()
+                            // Muestra los últimos y el resto a pedido.
+                            ->limitList(3)
+                            ->expandableLimitedList()
+                            // Ocupa las dos columnas.
+                            ->columnSpanFull()
+                            // A quien nunca congeló no le ocupa lugar.
+                            ->visible(fn (Client $record): bool => $record->membershipFreezes()->exists()),
                     ]),
                 // Sección 3: el último pago.
                 Section::make('Último pago')
@@ -692,7 +722,7 @@ class ClientResource extends Resource
                     // Debajo de la fecha, aclara cuánto falta o hace cuánto venció (solo si está cerca o ya pasó).
                     ->description(fn (Client $record): ?string => self::getExpirationHint($record))
                     // Si ya venció, la pinta en amarillo suave; si no, queda con el color normal.
-                    ->color(fn (Client $record): ?string => $record->fecha_vencimiento?->isBefore(today()) ? 'warning' : null)
+                    ->color(self::getExpirationColor(...))
                     // Permite ordenar haciendo clic en el encabezado.
                     ->sortable(),
             ])
@@ -772,6 +802,7 @@ class ClientResource extends Resource
      *
      * Postcondiciones:
      * - Sin fecha, o si faltan más de 7 días: devuelve null (no se muestra nada).
+     * - Congelado: "Se corre al reanudar".
      * - Si vence dentro de los próximos 7 días: "Vence hoy", "Vence mañana" o "Vence en N días".
      * - Si ya venció: "Venció ayer" o "Venció hace N días".
      * - No modifica datos.
@@ -784,6 +815,12 @@ class ClientResource extends Resource
         if ($client->fecha_vencimiento === null) {
             // No muestra texto.
             return null;
+        }
+
+        // Congelado: la fecha no corre, así que no vence ni venció.
+        if ($client->estado === ClientStatusEnum::Congelado) {
+            // Qué va a pasar con ella.
+            return 'Se corre al reanudar';
         }
 
         // Días desde hoy hasta el vencimiento: negativo si ya pasó, 0 si es hoy.
@@ -804,6 +841,24 @@ class ClientResource extends Resource
             // Pasó hace más de un día.
             default => 'Venció hace '.abs($days).' días',
         };
+    }
+
+    /**
+     * Color del vencimiento del cliente (tabla de clientes, ficha e inicio).
+     *
+     * Precondiciones:
+     * - $record viene de la base; fecha_vencimiento puede estar vacía.
+     *
+     * Postcondiciones:
+     * - "warning" (ámbar, nunca rojo) si ya venció y su cuota está corriendo; si no, null.
+     * - No modifica datos.
+     *
+     * @return string|null Color de Filament, o null para el normal.
+     */
+    public static function getExpirationColor(Client $record): ?string
+    {
+        // Un congelado no debe nada, aunque la fecha haya pasado.
+        return $record->estado !== ClientStatusEnum::Congelado && $record->fecha_vencimiento?->isBefore(today()) ? 'warning' : null;
     }
 
     /**

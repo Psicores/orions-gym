@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Clients\Actions;
 
+use App\Enums\ClientStatusEnum;
 use App\Models\Client;
 use Filament\Actions\Action;
 use Filament\Support\Icons\Heroicon;
@@ -92,6 +93,7 @@ class WhatsAppNoticeAction extends Action
      * - $record es un cliente existente.
      *
      * Postcondiciones:
+     * - Si está Congelado: explica que no hay cuota que avisar.
      * - Si no aceptó avisos: lo dice y aclara que se cambia desde Editar o desde su portal.
      * - Si aceptó pero el celular no es válido: pide corregirlo desde Editar.
      * - Si se le puede escribir: explica que abre WhatsApp con el mensaje ya escrito.
@@ -104,6 +106,8 @@ class WhatsAppNoticeAction extends Action
     {
         // Elige el texto según qué falta.
         return match (true) {
+            // Congelado: la cuota no corre.
+            $record->estado === ClientStatusEnum::Congelado => 'Tiene la membresía congelada: no hay cuota que avisarle.',
             // No dio su consentimiento.
             ! $record->acepta_avisos_whatsapp => 'No aceptó avisos por WhatsApp (se cambia en Editar o desde su portal).',
             // Aceptó, pero no hay a qué número escribirle.

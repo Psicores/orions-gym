@@ -41,7 +41,7 @@ class RenewMonthlyCredits extends Command
      *   Membership::renewCycle()). Vale para todos los planes, limitados o libres.
      * - Toda membresía abierta y sin vencer cuyo mes en curso terminó antes de hoy, con el siguiente
      *   pagado por adelantado, inicia ese mes con los créditos del plan.
-     * - No toca las membresías sin pagos posteriores a su vencimiento, ni las vencidas.
+     * - No toca las membresías sin pagos posteriores a su vencimiento, ni las vencidas o congeladas.
      * - Correrlo otra vez no cambia nada más: al renovar, el vencimiento queda posterior al pago.
      * - Muestra cuántas membresías renovó, cuántas empezaron un mes adelantado y devuelve el código de éxito.
      *
@@ -85,8 +85,8 @@ class RenewMonthlyCredits extends Command
 
         // Membresías con un mes adelantado cuyo mes en curso ya terminó, de a tandas.
         Membership::query()
-            // Las cerradas no se tocan.
-            ->where('estado', '!=', MembershipStatusEnum::Vencida)
+            // Las cerradas no se tocan, y las congeladas tienen el mes parado hasta reanudarse.
+            ->whereNotIn('estado', [MembershipStatusEnum::Vencida, MembershipStatusEnum::Congelada])
             // El mes en curso terminó (su último día todavía usa los créditos viejos).
             ->whereDate('fin_ciclo_actual', '<', today())
             // Y todavía hay tiempo pago.

@@ -29,7 +29,7 @@ class DemoClientSeeder extends Seeder
      */
     public const array DNIS = [
         '30100001', '30100002', '30100003', '30100004', '30100005', '30100006',
-        '30100007', '30100008', '30100009', '30100010', '30100011',
+        '30100007', '30100008', '30100009', '30100010', '30100011', '30100012',
     ];
 
     /**
@@ -55,12 +55,12 @@ class DemoClientSeeder extends Seeder
      * avisos de vencimiento tienen sentido sin importar cuándo se cargue.
      *
      * Cada membresía: plan, inicio y vencimiento (días desde hoy), estado, créditos ya usados y
-     * pagos como [hace cuántos días, medio].
+     * pagos como [hace cuántos días, medio]. Una congelada suma [desde, vuelta (días), motivo].
      *
      * @return list<array{
      *     dni: string, nombre: string, apellido: string, nacimiento: string, estado: ClientStatusEnum,
      *     observaciones?: string, baja?: bool,
-     *     membresias: list<array{plan: string, inicio: int, vence: int, estado: MembershipStatusEnum, usados?: int, pagos?: list<array{0: int, 1: PaymentMethodEnum}>}>
+     *     membresias: list<array{plan: string, inicio: int, vence: int, estado: MembershipStatusEnum, usados?: int, pagos?: list<array{0: int, 1: PaymentMethodEnum}>, congelada?: array{0: int, 1: int, 2: string}}>
      * }>
      */
     private function cases(): array
@@ -109,6 +109,10 @@ class DemoClientSeeder extends Seeder
             ['dni' => '30100010', 'nombre' => 'Agustina', 'apellido' => 'Romero', 'nacimiento' => '1992-02-28', 'estado' => ClientStatusEnum::Entrenando, 'membresias' => [
                 ['plan' => '3 días', 'inicio' => -65, 'vence' => -35, 'estado' => MembershipStatusEnum::Vencida, 'usados' => 12, 'pagos' => [[65, $efectivo]]],
                 ['plan' => '2 días', 'inicio' => -5, 'vence' => 25, 'estado' => MembershipStatusEnum::Entrenando, 'usados' => 2, 'pagos' => [[5, $transferencia]]],
+            ]],
+            // De vacaciones: congelada hace 4 días, vuelve en 10.
+            ['dni' => '30100012', 'nombre' => 'Renata', 'apellido' => 'Molina', 'nacimiento' => '1996-06-18', 'estado' => ClientStatusEnum::Congelado, 'membresias' => [
+                ['plan' => '3 días', 'inicio' => -16, 'vence' => 14, 'estado' => MembershipStatusEnum::Congelada, 'usados' => 5, 'pagos' => [[16, $efectivo]], 'congelada' => [-4, 10, 'Vacaciones']],
             ]],
             // Dado de baja (se ve con el filtro de eliminados), con historial viejo.
             ['dni' => '30100011', 'nombre' => 'Tomás', 'apellido' => 'Álvarez', 'nacimiento' => '1980-10-03', 'estado' => ClientStatusEnum::Inactivo, 'baja' => true, 'membresias' => [
@@ -203,6 +207,18 @@ class DemoClientSeeder extends Seeder
                     // Créditos que le quedan: los del plan menos los usados (nunca negativo).
                     'creditos_disponibles' => max(0, $plan->creditos_otorgados - ($item['usados'] ?? 0)),
                 ]);
+
+                // Si está congelada, crea su congelamiento abierto.
+                if (isset($item['congelada'])) {
+                    // Desde cuándo, cuándo vuelve y por qué.
+                    [$from, $return, $reason] = $item['congelada'];
+                    $membership->freezes()->create([
+                        'desde' => today()->addDays($from),
+                        'hasta_previsto' => today()->addDays($return),
+                        'motivo' => $reason,
+                        'congelada_por_user_id' => $user->id,
+                    ]);
+                }
 
                 // Crea los pagos de esa membresía.
                 foreach ($item['pagos'] ?? [] as [$daysAgo, $method]) {

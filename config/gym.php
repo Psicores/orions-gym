@@ -54,6 +54,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Congelar la membresía
+    |--------------------------------------------------------------------------
+    |
+    | Cuántos días, como mucho, se puede congelar una membresía por vez (por
+    | vacaciones o lesión). El vencimiento se corre los días que estuvo parada.
+    |
+    */
+
+    'freeze_max_days' => (int) env('GYM_FREEZE_MAX_DAYS', 30),
+
+    /*
+    |--------------------------------------------------------------------------
     | Nombre del gimnasio
     |--------------------------------------------------------------------------
     |

@@ -26,6 +26,8 @@
         ],
     };
 
+    // Congelada: qué día vuelve.
+    $vuelta = $membership?->estado === MembershipStatusEnum::Congelada ? $membership->activeFreeze?->hasta_previsto : null;
     // Días que faltan para el vencimiento (negativo si ya pasó).
     $diasRestantes = $membership ? (int) today()->diffInDays($membership->fecha_vencimiento, false) : null;
     // Un plan libre (999 créditos) no tiene un número que mostrar.
@@ -108,13 +110,15 @@
                     <dd class="mt-1 font-semibold">{{ $membership->plan->nombre }}</dd>
                 </div>
                 <div class="text-right">
-                    <dt class="text-xs tracking-widest text-ceniza uppercase">Vence</dt>
-                    <dd class="mt-1 font-semibold tabular-nums">{{ $membership->fecha_vencimiento->format('d/m/Y') }}</dd>
+                    <dt class="text-xs tracking-widest text-ceniza uppercase">{{ $vuelta ? 'Volvés el' : 'Vence' }}</dt>
+                    <dd class="mt-1 font-semibold tabular-nums">{{ ($vuelta ?? $membership->fecha_vencimiento)->format('d/m/Y') }}</dd>
                 </div>
             </dl>
 
             <p class="mt-4 text-sm text-ceniza">
-                @if ($diasRestantes > 1)
+                @if ($vuelta)
+                    Tu membresía está congelada hasta el {{ $vuelta->format('d/m') }}. No perdés días ni clases: al volver, tu vencimiento se corre.
+                @elseif ($diasRestantes > 1)
                     Te quedan {{ $diasRestantes }} días.
                 @elseif ($diasRestantes === 1)
                     Vence mañana.

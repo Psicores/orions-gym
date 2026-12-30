@@ -33,7 +33,7 @@ class DatabaseSeederTest extends TestCase
         $this->assertDatabaseHas(User::class, ['email' => 'dueno@example.com']);
         $this->assertSame(1, User::query()->count());
         $this->assertSame(3, Plan::query()->count());
-        $this->assertSame(11, Client::withTrashed()->count());
+        $this->assertSame(12, Client::withTrashed()->count());
         $this->assertSame(1, Client::onlyTrashed()->count());
         $this->assertGreaterThan(0, Membership::query()->count());
         $this->assertGreaterThan(0, Payment::query()->count());
@@ -67,7 +67,7 @@ class DatabaseSeederTest extends TestCase
 
         $this->artisan('db:seed', ['--force' => true])->assertSuccessful();
 
-        $this->assertSame(11, Client::withTrashed()->count());
+        $this->assertSame(12, Client::withTrashed()->count());
         $this->assertSame(6, Announcement::query()->count());
     }
 

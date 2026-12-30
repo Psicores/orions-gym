@@ -3,8 +3,10 @@
 namespace App\Filament\Resources\Clients\RelationManagers;
 
 use App\Enums\MembershipStatusEnum;
+use App\Filament\Resources\Clients\Actions\FreezeMembershipAction;
 use App\Filament\Resources\Clients\Actions\GrantCourtesyAction;
 use App\Filament\Resources\Clients\Actions\RegisterPaymentAction;
+use App\Filament\Resources\Clients\Actions\UnfreezeMembershipAction;
 use App\Models\Membership;
 use App\Models\User;
 use Filament\Actions\ActionGroup;
@@ -133,8 +135,12 @@ class MembershipsRelationManager extends RelationManager
                 Select::make('estado')
                     // Texto que ve el usuario sobre el campo.
                     ->label('Estado')
-                    // Las opciones salen del enum, con su nombre legible (getLabel).
-                    ->options(MembershipStatusEnum::class)
+                    // Las opciones salen del enum, con su nombre legible (getLabel). Congelada no se
+                    // elige a mano: se congela con su botón, que guarda desde cuándo y hasta cuándo.
+                    ->options(collect(MembershipStatusEnum::cases())
+                        ->reject(fn (MembershipStatusEnum $status): bool => $status === MembershipStatusEnum::Congelada)
+                        ->mapWithKeys(fn (MembershipStatusEnum $status): array => [$status->value => $status->getLabel()])
+                        ->all())
                     // Al crear, viene preseleccionado Entrenando.
                     ->default(MembershipStatusEnum::Entrenando)
                     // No se puede guardar sin estado.
@@ -200,6 +206,8 @@ class MembershipsRelationManager extends RelationManager
      *   Entrenando o En pausa.
      * - Permite crear, editar y borrar membresías. No ofrece asociar ni desasociar
      *   membresías de otros clientes.
+     * - Permite congelar las que están Entrenando y sin vencer. Una congelada solo ofrece
+     *   Reanudar y, si debe un saldo, Cobrar: ni editar, ni borrar.
      * - No ofrece borrar una membresía que ya tiene pagos (la base lo impide para no perder
      *   el historial de caja); en el borrado masivo esas filas se informan como no borradas.
      *
@@ -265,6 +273,8 @@ class MembershipsRelationManager extends RelationManager
                     // Texto cuando no debe nada.
                     ->placeholder('—'),
             ])
+            // Una congelada no se puede tildar para borrarla en lote: primero se reanuda.
+            ->checkIfRecordIsSelectableUsing(fn (Membership $record): bool => $record->estado !== MembershipStatusEnum::Congelada)
             // Al entrar, muestra primero la membresía que empezó más recientemente.
             ->defaultSort('fecha_inicio', 'desc')
             // Acciones arriba de la tabla.
@@ -280,20 +290,26 @@ class MembershipsRelationManager extends RelationManager
                 RegisterPaymentAction::make()
                     // Texto corto para la fila.
                     ->label('Cobrar')
-                    // No se ofrece en membresías vencidas (no admiten pagos).
-                    ->hidden(fn (Membership $record): bool => ! $record->estado->acceptsPayments()),
+                    // No se ofrece en las vencidas, ni en una congelada que no debe un saldo.
+                    ->hidden(fn (Membership $record): bool => ! $record->canBeCharged()),
+                // Solo en una congelada: la vuelve a poner en marcha.
+                UnfreezeMembershipAction::make(),
                 // El resto de las acciones va en un menú "⋮" para no llenar la fila de botones.
                 ActionGroup::make([
                     // Botón "Dar cortesía": pasa la membresía a Activo flex para que el socio entre hasta renovar.
                     GrantCourtesyAction::make(),
+                    // Botón "Congelar": la pausa por vacaciones o lesión sin perder días.
+                    FreezeMembershipAction::make(),
                     // Botón para editar la membresía.
                     EditAction::make()
+                        // Una congelada primero se reanuda: cambiarla a mano dejaría abierto el congelamiento.
+                        ->hidden(fn (Membership $record): bool => $record->estado === MembershipStatusEnum::Congelada)
                         // Después de guardarla, avisa a la página para refrescar el vencimiento del cliente.
                         ->after(fn () => $this->dispatch('cliente-actualizado')),
                     // Botón para borrar la membresía (pide confirmación).
                     DeleteAction::make()
-                        // Se oculta si la membresía ya tiene pagos registrados.
-                        ->hidden(fn (Membership $record): bool => (bool) $record->payments_exists)
+                        // Se oculta si la membresía ya tiene pagos registrados o está congelada.
+                        ->hidden(fn (Membership $record): bool => (bool) $record->payments_exists || $record->estado === MembershipStatusEnum::Congelada)
                         // Después de borrarla, avisa a la página para refrescar el vencimiento del cliente.
                         ->after(fn () => $this->dispatch('cliente-actualizado')),
                 ]),

@@ -37,7 +37,7 @@ class UpdateCompletedCycles extends Command
      *   Membership::grantCourtesy()) vale hasta que el socio renueve, aunque la fecha haya pasado.
      * - El cliente de cada membresía pausada queda En pausa, salvo que todavía tenga otra
      *   membresía que lo deje entrar (por ejemplo, ya renovó con una nueva).
-     * - No toca membresías en pausa o vencidas, ni clientes sin membresías pausadas hoy.
+     * - No toca membresías en pausa, congeladas o vencidas, ni clientes sin membresías pausadas hoy.
      * - Membresías y clientes se actualizan en una transacción: o cambia todo o nada.
      * - Correrlo varias veces el mismo día no cambia nada más.
      * - Muestra cuántas membresías y cuántos clientes pausó y devuelve el código de éxito.
@@ -47,12 +47,7 @@ class UpdateCompletedCycles extends Command
     public function handle(): int
     {
         // Estados que habilitan la entrada (Entrenando y Activo flex), según la regla del enum.
-        $accessStatuses = array_filter(
-            // Todos los estados posibles.
-            MembershipStatusEnum::cases(),
-            // Se queda con los que dejan entrar.
-            fn (MembershipStatusEnum $status): bool => $status->allowsGymAccess(),
-        );
+        $accessStatuses = MembershipStatusEnum::accessCases();
 
         // Hace todos los cambios en una transacción y devuelve [membresías pausadas, clientes pausados].
         [$pausedMemberships, $pausedClients] = DB::transaction(function () use ($accessStatuses): array {

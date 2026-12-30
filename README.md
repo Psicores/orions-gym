@@ -79,6 +79,7 @@ plan y vence un mes después del inicio.
 | Entrenando | Cuota al día |
 | En pausa | Terminó su mes: le toca renovar |
 | Activo temporal | Entra por cortesía hasta renovar |
+| Congelado | Pausó su membresía por vacaciones o lesión |
 | Inactivo | Sin actividad |
 
 | Estado de la membresía | Puede entrar al gimnasio | Admite pagos |
@@ -86,6 +87,7 @@ plan y vence un mes después del inicio.
 | Entrenando | Sí | Sí |
 | En pausa | No | Sí |
 | Activo flex | Sí, por cortesía | Sí |
+| Congelada | No | Solo el saldo que deba |
 | Vencida | No | No |
 
 ### Cobrar
@@ -112,6 +114,17 @@ medio el precio normal. Al cambiar el medio, el monto se vuelve a calcular. Qued
   o medio: lo reemplaza por otro con la misma fecha) o **Anular** (deshace lo que cambió en la
   membresía, si todavía se puede). El original queda tachado, con el motivo, y no suma. Ver
   `PaymentCorrectionService`; toda consulta que sume pagos tiene que usar `Payment::active()`.
+
+### Congelar una membresía
+
+Acción **Congelar** en la ficha del cliente o en su membresía, para vacaciones o lesiones. Solo una
+membresía Entrenando y sin vencer, hasta `GYM_FREEZE_MAX_DAYS` días por vez (30 de fábrica).
+
+- Mientras está congelada el socio no puede entrar ni se le cobra la cuota. Si debía un saldo, se le puede
+  cobrar.
+- Vuelve sola en la fecha prevista, o antes con **Reanudar**. El vencimiento se corre los días que
+  realmente estuvo congelada y conserva sus créditos.
+- Un mes pagado por adelantado también se corre: arranca cuando termina el mes en curso.
 
 ### Dar cortesía
 
@@ -232,10 +245,11 @@ con su precio) y, si hay anuncios vigentes, el botón **Novedades**. El enlace *
 
 ## Tareas automáticas
 
-Dos comandos corren solos todas las madrugadas (hora argentina):
+Tres comandos corren solos todas las madrugadas (hora argentina):
 
 | Hora | Comando | Qué hace |
 | --- | --- | --- |
+| 00:55 | `memberships:resume-frozen` | Reanuda las membresías **Congeladas** cuya fecha de vuelta llegó: corre el vencimiento los días que estuvieron paradas. Va antes del cierre de ciclos. |
 | 01:00 | `memberships:update-completed-cycles` | Pasa a **En pausa** las membresías **Entrenando** cuya fecha de vencimiento es anterior a hoy, y al cliente si ninguna otra membresía le permite entrar. No toca las que están en **Activo flex**. |
 | 01:05 | `memberships:renew-credits` | Inicia los meses pagados por adelantado: reinicia los créditos cuando termina el mes en curso. Además es la red de seguridad: inicia el mes nuevo en las membresías con el ciclo terminado que tienen un pago de cuota posterior a su vencimiento y quedaron sin renovar. |
 
@@ -268,7 +282,7 @@ y crea los planes base que falten. Se puede correr las veces que haga falta: no 
 pisa planes, clientes ni anuncios existentes. Lo único que vuelve a escribir es el nombre y la
 contraseña del administrador, con los valores del `.env`.
 
-Con `SEED_DEMO_DATA=true` carga además 11 clientes de ejemplo (DNI `30100001` a `30100011`) con
+Con `SEED_DEMO_DATA=true` carga además 12 clientes de ejemplo (DNI `30100001` a `30100012`) con
 membresías y pagos, y 6 anuncios de ejemplo. **Es solo para desarrollo**: esos DNI están en el
 código y cualquiera podría entrar al portal con ellos. Para borrarlos:
 
@@ -457,6 +471,7 @@ una cuenta de usuario aparte por cliente.
 - `clients`: datos del socio, estado, vencimiento derivado y contraseña del portal; baja lógica.
 - `plans`: catálogo con precio y créditos; baja lógica.
 - `memberships`: contratos con un plan, fechas, estado de acceso y créditos restantes.
+- `membership_freezes`: cada vez que se congeló una membresía, con las fechas, el motivo y quién.
 - `payments`: cobros de una membresía, con el usuario que los registró.
 - `attendances`: ingresos al gimnasio, con el cliente, la membresía usada y la fecha y hora.
 - `announcements`: anuncios, y `announcement_client`: qué socio cerró cuál.
