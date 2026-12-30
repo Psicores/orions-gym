@@ -6,6 +6,7 @@ use App\Enums\SiteSectionEnum;
 use App\Filament\Pages\CheckInQr;
 use App\Filament\Pages\Income;
 use App\Filament\Pages\Kiosk;
+use App\Filament\Pages\OwnerDashboard;
 use App\Filament\Pages\UserManual;
 use App\Filament\Resources\AccessPoints\AccessPointResource;
 use App\Filament\Resources\Announcements\AnnouncementResource;
@@ -67,6 +68,7 @@ class StaffPermissionsTest extends TestCase
     {
         $screens = [
             'personal' => [fn (): string => UserResource::getUrl()],
+            'tablero del dueño' => [fn (): string => OwnerDashboard::getUrl()],
             'manual' => [fn (): string => UserManual::getUrl()],
             'categorías del kiosco' => [fn (): string => ProductCategoryResource::getUrl()],
         ];

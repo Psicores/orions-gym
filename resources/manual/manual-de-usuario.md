@@ -491,6 +491,29 @@ Si la membresía se creó junto con el pago, al anularlo queda habilitada y sin 
 
 Un administrador ve lo de todos y puede elegir una persona. Un profe ve solo lo que cobró él. Las ventas anuladas no suman.
 
+## Tablero del dueño
+
+**Tablero**, en el menú, dice si el gimnasio crece o se achica. Solo lo ven los administradores. Se calcula al momento con los pagos y las entradas: no hay que cargar nada.
+
+Con las flechas pasás de un mes a otro. El mes en curso se compara con los mismos días del mes anterior, para que la comparación sea justa; un mes terminado, con el anterior entero.
+
+| Dato | Qué cuenta |
+| --- | --- |
+| **Altas** | Socios que pagaron su primera cuota, más los que eran baja y volvieron |
+| **Bajas** | Socios que cumplieron 30 días vencidos sin pagar. Cuentan en el mes en que se cumplen esos 30 días, no en el que vencieron |
+| **Renovación** | De los socios que vencían en el mes, cuántos pagaron otra cuota antes de los 30 días. Mientras quede gente a tiempo, el porcentaje puede subir |
+| **Cobrado** | Cuotas y kiosco, igual que en **Ingresos** |
+| **Ingreso esperado** | Lo que se cobraría de cuotas el mes que viene si renuevan todos, con los precios de hoy, y cuánto sería si renuevan como en el último mes ya cerrado. Suma los saldos que quedaron para ese mes. No cuenta el kiosco ni los socios nuevos |
+| **Planes más vendidos** | Cuántos meses se cobraron de cada plan |
+| **Horarios pico** | Cuánta gente entra en promedio en cada hora de cada día, según el QR. Cuanto más intenso el color, más gente |
+
+**Quiénes son las bajas** los lista con su teléfono, para llamarlos. Un clic en el nombre abre la ficha. **Ya volvió** marca al que pagó después, y **Entra por cortesía** al que no paga pero sigue habilitado: cuenta como baja igual.
+
+- **Un congelado** no cuenta como baja ni como vencido.
+- **Un socio importado** no cuenta como alta: ya era socio.
+- **Un socio nuevo que todavía no pagó** cuenta como alta el día que paga.
+- **Un pago anulado** deja de contar, así que un mes anterior puede cambiar.
+
 ## Cortesía
 
 ### Dar cortesía a un socio
@@ -905,6 +928,7 @@ Las cuentas del personal se manejan desde **Admin del sitio → Personal**, que 
 | --- | --- | --- |
 | Inicio, clientes, cobros, membresías y cortesías | Sí | Sí |
 | Corregir y anular pagos, y corregir un saldo | No | Sí |
+| Tablero del dueño | No | Sí |
 | QR de ingreso | Sí | Sí |
 | Ver los planes y sus precios | Sí | Sí |
 | Crear, cambiar o dar de baja planes | No | Sí |
@@ -942,7 +966,6 @@ Las tareas automáticas de la madrugada solo corren si el servidor tiene activad
 
 ### Lo que el sistema todavía no hace
 
-- Editar o anular un pago desde el panel.
 - Cobrar en línea con una pasarela de pago.
 - Reservar turnos o clases.
 - Registrar la salida del gimnasio.

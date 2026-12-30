@@ -10,22 +10,20 @@ Es la lista única de Orions: todo se hace en este repo. El de la plantilla se s
 | Orden | ID | Tarea | Prioridad | Tamaño |
 | --- | --- | --- | --- | --- |
 | 1 | — | [Antes de abrir](#antes-de-abrir): probar los pagos y cargar los planes | P0 | S |
-| 2 | ORI-05 | Tablero del dueño | P1 | L |
-| 3 | ORI-18 | Aviso si el servidor o el cron fallan | P2 | S |
-| 4 | ORI-15 | Vencimiento del certificado de salud | P2 | S |
-| 5 | ORI-16 | Aumento de precios en lote | P2 | S |
-| 6 | ORI-17 | Cumpleaños del día | P2 | S |
+| 2 | ORI-18 | Aviso si el servidor o el cron fallan | P2 | S |
+| 3 | ORI-15 | Vencimiento del certificado de salud | P2 | S |
+| 4 | ORI-16 | Aumento de precios en lote | P2 | S |
+| 5 | ORI-17 | Cumpleaños del día | P2 | S |
 | — | ORI-06, ORI-07 y ORI-09 | [Ideas](#ideas-ori-06-ori-07-y-ori-09) sin definir | — | — |
 
 Tamaño: **S**, uno o dos archivos; **M**, modelo, pantalla y tests; **L**, varias pantallas o reglas de la
 membresía. El primero va antes de arrancar con socios reales, en enero de 2027. El resto no depende
 entre sí: el orden es una sugerencia.
 
-**Ya están en `master` y en el servidor:** ORI-01, ORI-02, ORI-03, ORI-04, ORI-10, ORI-11, ORI-12 y ORI-13
-([detalle](#hechas)).
+**Ya están en `master` y en el servidor:** ORI-01, ORI-02, ORI-03, ORI-04, ORI-10, ORI-11, ORI-12, ORI-13
+y ORI-14 ([detalle](#hechas)).
 
-**Terminada, sin publicar:** ORI-14, en la rama local `feature/opiniones-de-socios`. Al publicarla hay que correr
-la migración en el servidor.
+**Terminada, sin publicar:** ORI-05, en la rama local `feature/tablero-del-dueno`. No tiene migraciones.
 
 ORI-08, reservas con cupo, se descartó: el gimnasio no tiene clases para
 reservar.
@@ -65,7 +63,7 @@ composer install && npm install
 cp .env.example .env && php artisan key:generate   # completar base de datos y ADMIN_*
 php artisan migrate && php artisan db:seed
 php artisan storage:link
-php artisan test --compact              # 499 tests en verde el 30/12/2026
+php artisan test --compact              # 501 tests en verde el 30/12/2026
 ```
 
 Si ya hay una copia del repo, alcanza con `git pull`, `composer install` y `php artisan migrate`. Para usar
@@ -96,18 +94,6 @@ una base existente con observaciones de salud hace falta su misma `APP_KEY`: est
 **En el servidor**, usar siempre `/opt/alt/php84/usr/bin/php`. El `/usr/bin/php` tiene bloqueada `proc_open`,
 y con él fallan las tareas de la noche y las copias. Después de cada push: una copia de la base,
 `composer install --no-dev`, `artisan migrate --force`, `optimize:clear` y `optimize`.
-
-## ORI-05 · Tablero del dueño · P1
-
-**Problema.** El Escritorio muestra el día, pero no si el gimnasio crece o se achica.
-
-**Alcance:** altas y bajas del mes, porcentaje de renovación, ingreso esperado del mes siguiente, horarios
-pico según las asistencias, planes más vendidos y comparación con el mes anterior. Solo administradores
-(`AdminOnly`).
-
-**Antes de empezar:** definir qué cuenta como baja y como renovación. La renovación actualiza la misma
-membresía y no guarda los ciclos anteriores, así que hay que calcularla con los pagos. Usar `Payment::active()`,
-para no contar pagos anulados.
 
 ## ORI-18 · Aviso si el servidor o el cron fallan · P2
 
@@ -270,6 +256,23 @@ Opiniones**. En la página van primero, firmadas "Lucía F.", y después las car
 Si el socio la cambia, vuelve a revisión y deja de verse. Si la cambia mientras el administrador la está leyendo, no
 se publica.
 
+### ORI-05 · Tablero del dueño · P1
+
+**Hecho.** Pantalla **Tablero** (`/admin/tablero`), solo administradores: altas, bajas, renovación y cobrado del
+mes contra el anterior, ingreso esperado del mes que viene, quiénes son las bajas, planes más vendidos y horarios
+pico. Sin tablas nuevas: `MemberMovement` reconstruye los vencimientos con el antes y el después que guarda cada
+pago.
+
+**Decisiones:**
+
+- **Baja:** 30 días vencido sin pagar. Cuenta en el mes en que se cumplen. Los congelados no cuentan; los que entran
+  por cortesía sí, y la lista los marca.
+- **Renovación:** de los que vencían en el mes, los que pagaron otra cuota antes de los 30 días.
+- **Alta:** primera cuota de un socio nuevo, o la de uno que era baja y volvió. Los importados no son altas.
+
+**Límites:** los pagos anteriores al 29/12/2026 no guardaron el vencimiento y no cuentan para altas ni renovación.
+"Planes más vendidos" usa el plan que la membresía tiene hoy.
+
 **Falta:**
 
-- [ ] Publicarla: `git push`, copia de la base, `migrate --force` y `optimize` en el servidor.
+- [ ] Publicarlo: `git push` y `optimize` en el servidor.
