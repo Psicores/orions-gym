@@ -417,11 +417,112 @@ class Client extends Authenticatable
             return null;
         }
 
+        // Enlace con el aviso de la cuota.
+        return $this->whatsAppUrl($this->whatsAppNoticeMessage());
+    }
+
+    /**
+     * Arma el enlace wa.me a este socio con un mensaje.
+     *
+     * Precondiciones:
+     * - hasValidCel() es true y quien llama ya comprobó el permiso que corresponde al mensaje.
+     *
+     * Postcondiciones:
+     * - Devuelve "https://wa.me/<número sin +>?text=<mensaje codificado>". No modifica nada.
+     *
+     * @param  string  $message  Mensaje a dejar escrito.
+     * @return string El enlace.
+     */
+    private function whatsAppUrl(string $message): string
+    {
         // wa.me pide el número internacional solo con dígitos ("+5492804123456" => "5492804123456").
         $number = ltrim((string) $this->cel, '+');
 
         // Enlace con el mensaje codificado para la URL.
-        return 'https://wa.me/'.$number.'?text='.rawurlencode($this->whatsAppNoticeMessage());
+        return 'https://wa.me/'.$number.'?text='.rawurlencode($message);
+    }
+
+    /**
+     * Filtra los socios que cumplen años hoy.
+     *
+     * Precondiciones:
+     * - Se usa como Client::query()->birthdayToday().
+     * - La app está en hora argentina, así "hoy" es el del gimnasio.
+     *
+     * Postcondiciones:
+     * - La consulta solo trae los nacidos un día y mes como hoy, sin los Inactivos. Los dados de baja
+     *   ya quedan afuera por la baja lógica, y los que no tienen fecha de nacimiento, también.
+     * - El 28/02 de un año no bisiesto incluye a los nacidos un 29/02.
+     * - No la ejecuta ni modifica datos.
+     *
+     * @param  Builder<Client>  $query  Consulta a la que se agrega el filtro.
+     */
+    #[Scope]
+    protected function birthdayToday(Builder $query): void
+    {
+        // Día de hoy.
+        $today = today();
+
+        // Los que dejaron de venir no se muestran.
+        $query->where('estado', '!=', ClientStatusEnum::Inactivo)
+            // Mismo mes.
+            ->whereMonth('fecha_nacimiento', $today->month)
+            // Mismo día, agrupado para no romper los otros filtros.
+            ->where(function (Builder $query) use ($today): void {
+                // Nacidos un día como hoy.
+                $query->whereDay('fecha_nacimiento', $today->day);
+
+                // Este año no hay 29/02: se los saluda el 28.
+                if ($today->month === 2 && $today->day === 28 && ! $today->isLeapYear()) {
+                    $query->orWhereDay('fecha_nacimiento', 29);
+                }
+            });
+    }
+
+    /**
+     * Indica si se le puede escribir por WhatsApp algo que no es de su cuenta (un saludo, una novedad).
+     *
+     * Precondiciones:
+     * - Ninguna.
+     *
+     * Postcondiciones:
+     * - true solo si aceptó novedades (acepta_novedades) y tiene un celular válido. El permiso de
+     *   avisos no alcanza: es para temas de su cuenta. No modifica nada.
+     *
+     * @return bool true si se le puede escribir.
+     */
+    public function canReceiveNewsByWhatsApp(): bool
+    {
+        // Consentimiento de novedades y un número al que escribir.
+        return (bool) $this->acepta_novedades && $this->hasValidCel();
+    }
+
+    /**
+     * Enlace que abre WhatsApp con el saludo de cumpleaños ya escrito para este socio.
+     *
+     * Precondiciones:
+     * - config('gym.whatsapp.birthday') tiene el texto, con :nombre y :gimnasio.
+     *
+     * Postcondiciones:
+     * - Si se le puede escribir (canReceiveNewsByWhatsApp()), devuelve el enlace wa.me con el
+     *   saludo; si no, null. No comprueba que hoy sea su cumpleaños. No modifica nada.
+     *
+     * @return string|null El enlace, o null si no se le puede escribir.
+     */
+    public function birthdayGreetingUrl(): ?string
+    {
+        // Sin permiso o sin un celular válido no hay enlace.
+        if (! $this->canReceiveNewsByWhatsApp()) {
+            return null;
+        }
+
+        // Saludo con el nombre del socio y el del gimnasio.
+        return $this->whatsAppUrl(strtr((string) config('gym.whatsapp.birthday'), [
+            // Nombre de pila del socio.
+            ':nombre' => $this->nombre,
+            // Cómo se presenta el gimnasio.
+            ':gimnasio' => (string) config('gym.name'),
+        ]));
     }
 
     /**

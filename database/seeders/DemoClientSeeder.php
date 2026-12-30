@@ -79,8 +79,8 @@ class DemoClientSeeder extends Seeder
             ['dni' => '30100002', 'nombre' => 'Martín', 'apellido' => 'Gómez', 'nacimiento' => '1988-07-02', 'estado' => ClientStatusEnum::Entrenando, 'certificado' => 12, 'membresias' => [
                 ['plan' => 'Pase libre', 'inicio' => -27, 'vence' => 3, 'estado' => MembershipStatusEnum::Entrenando, 'pagos' => [[27, $transferencia]]],
             ]],
-            // Al día, vence hoy y le quedan pocos créditos.
-            ['dni' => '30100003', 'nombre' => 'Sofía', 'apellido' => 'Rodríguez', 'nacimiento' => '2001-11-23', 'estado' => ClientStatusEnum::Entrenando, 'membresias' => [
+            // Al día, vence hoy y le quedan pocos créditos. Cumple años el día que se cargan los datos.
+            ['dni' => '30100003', 'nombre' => 'Sofía', 'apellido' => 'Rodríguez', 'nacimiento' => '2000-'.today()->format('m-d'), 'estado' => ClientStatusEnum::Entrenando, 'membresias' => [
                 ['plan' => '2 días', 'inicio' => -30, 'vence' => 0, 'estado' => MembershipStatusEnum::Entrenando, 'usados' => 14, 'pagos' => [[30, $efectivo]]],
             ]],
             // Al día, vence mañana.

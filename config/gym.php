@@ -118,6 +118,8 @@ return [
     | expired: el vencimiento ya pasó.
     | balance: no venció, pero pagó una parte y debe el resto.
     | general: el socio no tiene vencimiento.
+    | birthday: saludo de cumpleaños (solo :nombre y :gimnasio), del botón
+    | "Saludar" del Escritorio. Solo para quienes aceptaron novedades.
     |
     */
 
@@ -126,6 +128,7 @@ return [
         'expired' => '¡Hola :nombre! Te escribimos de :gimnasio: tu cuota venció el :fecha. Cuando puedas, pasá por recepción para renovarla. ¡Te esperamos!',
         'balance' => '¡Hola :nombre! Te escribimos de :gimnasio para recordarte que te queda un saldo de :saldo de tu cuota (quedamos para el :vence_saldo). Podés pagarlo en recepción o por transferencia. ¡Gracias!',
         'general' => '¡Hola :nombre! Te escribimos de :gimnasio.',
+        'birthday' => '¡Feliz cumpleaños, :nombre! Que tengas un gran día. Un abrazo de todo el equipo de :gimnasio.',
     ],
 
 ];

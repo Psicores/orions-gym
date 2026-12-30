@@ -44,6 +44,9 @@ Muestra tres contadores:
 Debajo está **Para cobrar**: los clientes cuyo vencimiento ya pasó o cae en los próximos siete
 días, y los que deben un saldo de una cuota pagada en partes. Desde cada fila se abre la ficha o se inicia el cobro.
 
+Si algún socio cumple años, al final aparece **Cumplen años hoy**, con **Saludar** por WhatsApp para quienes
+aceptaron novedades. El texto está en `config/gym.php` (`whatsapp.birthday`).
+
 ### Clientes
 
 **Dar de alta.** Botón **Crear cliente**. La primera pestaña pide los datos (nombre, apellido,

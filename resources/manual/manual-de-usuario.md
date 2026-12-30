@@ -151,6 +151,12 @@ Muestra a los clientes Entrenando, En pausa o Activo temporal cuyo vencimiento *
 
 Los clientes Inactivos y los que no tienen vencimiento no aparecen. Un Congelado aparece solo si debe un saldo.
 
+### Lista "Cumplen años hoy"
+
+Aparece al final del Escritorio solo los días en que cumple años algún socio que no esté Inactivo. Los nacidos un 29 de febrero figuran el 28 cuando el año no es bisiesto.
+
+**Saludar** abre WhatsApp con el saludo ya escrito, y lo enviás vos. Solo aparece en los socios que aceptaron recibir **novedades** y tienen un celular válido: el permiso de avisos es para temas de su cuenta.
+
 ## Clientes
 
 ### Dar de alta un cliente nuevo (con su membresía y su primer pago)
