@@ -51,8 +51,9 @@ DNI, fecha de nacimiento, celular, email) y, al final, las observaciones y dolen
 permite subir la foto (JPG, PNG o WebP, hasta 10 MB) y el certificado de salud (PDF o foto,
 hasta 2 MB). La foto se guarda en 800×800 y la del certificado en 2000 px como máximo. DNI y email no se pueden repetir, ni siquiera con clientes dados de baja.
 
-**Buscar.** Por nombre, apellido o DNI. Las pestañas filtran por estado y hay un filtro para ver
-los dados de baja.
+**Buscar.** Por nombre, apellido o DNI. Las pestañas filtran por estado, y los filtros muestran los
+dados de baja o la situación del certificado de salud (sin certificado, sin fecha, vigente, por vencer o
+vencido). El vencimiento del certificado es opcional y solo avisa: no bloquea el ingreso.
 
 **Ficha.** Reúne datos personales, estado, vencimiento, membresía vigente, créditos, último pago
 e información de salud, con pestañas para las membresías y el historial de pagos. La foto y el

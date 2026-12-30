@@ -56,10 +56,11 @@ class DemoClientSeeder extends Seeder
      *
      * Cada membresía: plan, inicio y vencimiento (días desde hoy), estado, créditos ya usados y
      * pagos como [hace cuántos días, medio]. Una congelada suma [desde, vuelta (días), motivo].
+     * "certificado" es el vencimiento del certificado de salud (días desde hoy).
      *
      * @return list<array{
      *     dni: string, nombre: string, apellido: string, nacimiento: string, estado: ClientStatusEnum,
-     *     observaciones?: string, baja?: bool,
+     *     observaciones?: string, certificado?: int, baja?: bool,
      *     membresias: list<array{plan: string, inicio: int, vence: int, estado: MembershipStatusEnum, usados?: int, pagos?: list<array{0: int, 1: PaymentMethodEnum}>, congelada?: array{0: int, 1: int, 2: string}}>
      * }>
      */
@@ -71,11 +72,11 @@ class DemoClientSeeder extends Seeder
 
         return [
             // Al día, a mitad de mes.
-            ['dni' => '30100001', 'nombre' => 'Lucía', 'apellido' => 'Fernández', 'nacimiento' => '1995-03-14', 'estado' => ClientStatusEnum::Entrenando, 'membresias' => [
+            ['dni' => '30100001', 'nombre' => 'Lucía', 'apellido' => 'Fernández', 'nacimiento' => '1995-03-14', 'estado' => ClientStatusEnum::Entrenando, 'certificado' => 200, 'membresias' => [
                 ['plan' => '3 días', 'inicio' => -10, 'vence' => 20, 'estado' => MembershipStatusEnum::Entrenando, 'usados' => 4, 'pagos' => [[10, $efectivo]]],
             ]],
             // Al día con pase libre, vence en 3 días.
-            ['dni' => '30100002', 'nombre' => 'Martín', 'apellido' => 'Gómez', 'nacimiento' => '1988-07-02', 'estado' => ClientStatusEnum::Entrenando, 'membresias' => [
+            ['dni' => '30100002', 'nombre' => 'Martín', 'apellido' => 'Gómez', 'nacimiento' => '1988-07-02', 'estado' => ClientStatusEnum::Entrenando, 'certificado' => 12, 'membresias' => [
                 ['plan' => 'Pase libre', 'inicio' => -27, 'vence' => 3, 'estado' => MembershipStatusEnum::Entrenando, 'pagos' => [[27, $transferencia]]],
             ]],
             // Al día, vence hoy y le quedan pocos créditos.
@@ -87,7 +88,7 @@ class DemoClientSeeder extends Seeder
                 ['plan' => '3 días', 'inicio' => -29, 'vence' => 1, 'estado' => MembershipStatusEnum::Entrenando, 'usados' => 10, 'pagos' => [[29, $efectivo]]],
             ]],
             // Debe: venció hace 5 días, pagó el mes anterior. Con una observación de salud.
-            ['dni' => '30100005', 'nombre' => 'Diego', 'apellido' => 'López', 'nacimiento' => '1990-05-09', 'estado' => ClientStatusEnum::EnPausa, 'observaciones' => 'Dolor lumbar: evitar peso muerto.', 'membresias' => [
+            ['dni' => '30100005', 'nombre' => 'Diego', 'apellido' => 'López', 'nacimiento' => '1990-05-09', 'estado' => ClientStatusEnum::EnPausa, 'observaciones' => 'Dolor lumbar: evitar peso muerto.', 'certificado' => -15, 'membresias' => [
                 ['plan' => '3 días', 'inicio' => -35, 'vence' => -5, 'estado' => MembershipStatusEnum::EnPausa, 'usados' => 12, 'pagos' => [[35, $efectivo]]],
             ]],
             // Debe: venció hace 20 días y nunca pagó.
@@ -178,6 +179,8 @@ class DemoClientSeeder extends Seeder
                     'estado' => $case['estado'],
                     // Observación de salud, si el caso la trae.
                     'observaciones_dolencias' => $case['observaciones'] ?? null,
+                    // Vencimiento del certificado de salud (días desde hoy), si el caso lo trae.
+                    'certificado_salud_vencimiento' => isset($case['certificado']) ? today()->addDays($case['certificado']) : null,
                 ],
             );
 

@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Enums\HealthCertificateStatusEnum;
 use App\Models\Announcement;
 use App\Models\Client;
 use Illuminate\Contracts\View\View;
@@ -72,6 +73,8 @@ class MemberDashboard extends Component
      * Postcondiciones:
      * - La vista recibe $client (el socio) y $membership: su membresía vigente con el plan
      *   cargado, o null si no tiene ninguna abierta.
+     * - La vista recibe $certificateNotice: el aviso de que su certificado de salud venció o vence
+     *   dentro de 30 días, o null si no hay nada que avisar (tampoco si nunca lo trajo).
      * - La vista recibe $announcements: los anuncios activos y dentro de sus fechas que este
      *   socio todavía no cerró.
      * - La vista recibe $yearVisits: cuántos ingresos registró el socio en el año en curso (para la
@@ -93,6 +96,15 @@ class MemberDashboard extends Component
             'client' => $client,
             // Membresía no vencida más reciente, con su plan (ver Client::currentMembership()).
             'membership' => $client->currentMembership()->with('plan')->first(),
+            // Aviso del certificado de salud, si venció o está por vencer.
+            'certificateNotice' => match ($client->healthCertificateStatus()) {
+                // Ya no sirve.
+                HealthCertificateStatusEnum::Expired => 'Venció el '.$client->certificado_salud_vencimiento->format('d/m/Y').'. Acercá uno nuevo a recepción.',
+                // Le queda poco.
+                HealthCertificateStatusEnum::Expiring => 'Vence el '.$client->certificado_salud_vencimiento->format('d/m/Y').'. Andá pidiendo el nuevo.',
+                // Nada que avisar.
+                default => null,
+            },
             // Anuncios vigentes que el socio todavía no cerró, del más nuevo al más viejo.
             'announcements' => Announcement::query()->active()->unreadBy($client)->latest()->latest('id')->get(),
             // Ingresos del año en curso, para la tarjeta de "Mi año".
