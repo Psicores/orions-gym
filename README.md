@@ -29,8 +29,8 @@ personal se crean desde el panel, en Admin del sitio → Personal.
 ## Guía de uso para el personal
 
 Se entra en `/ingresar` con el email y la contraseña de la cuenta (`/admin/login` redirige ahí). El menú
-tiene **Escritorio**, **Clientes**, **QR de ingreso**, **Manual de uso** (solo el administrador) y el
-grupo **Admin del sitio**.
+tiene **Escritorio**, **Clientes**, **QR de ingreso**, **Ingresos**, **Tablero** y **Manual de uso** (estos
+dos, solo el administrador), y los grupos **Kiosco**, **Rutinas** y **Admin del sitio**.
 
 ### Escritorio
 
@@ -125,6 +125,13 @@ membresía Entrenando y sin vencer, hasta `GYM_FREEZE_MAX_DAYS` días por vez (3
 - Vuelve sola en la fecha prevista, o antes con **Reanudar**. El vencimiento se corre los días que
   realmente estuvo congelada y conserva sus créditos.
 - Un mes pagado por adelantado también se corre: arranca cuando termina el mes en curso.
+
+### Tablero del dueño
+
+**Tablero** (`/admin/tablero`), solo administradores: altas, bajas, renovación y cobrado del mes contra el
+anterior, ingreso esperado del mes que viene, planes más vendidos y horarios pico. Una **baja** es un socio con
+30 días vencido sin pagar (`MembershipTerm::GRACE_DAYS`); los congelados no cuentan. Los meses anteriores se
+reconstruyen con los pagos de cuota vigentes (`App\Services\Owner\MemberMovement`): no hay tablas nuevas.
 
 ### Dar cortesía
 
