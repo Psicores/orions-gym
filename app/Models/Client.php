@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ClientStatusEnum;
 use App\Enums\ConsentOriginEnum;
+use App\Enums\HealthCertificateStatusEnum;
 use App\Enums\MembershipStatusEnum;
 use App\Enums\PaymentConceptEnum;
 use App\Enums\PaymentMethodEnum;
@@ -12,6 +13,7 @@ use Carbon\CarbonInterface;
 use Database\Factories\ClientFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -39,6 +41,7 @@ use Propaganistas\LaravelPhone\PhoneNumber;
     'email',
     'foto_path',
     'certificado_salud_path',
+    'certificado_salud_vencimiento',
     'observaciones_dolencias',
     'acepta_avisos_whatsapp',
     'acepta_novedades',
@@ -55,6 +58,9 @@ class Client extends Authenticatable
 
     // Minutos durante los que un segundo escaneo se toma como el mismo ingreso y no descuenta otro crédito.
     public const int ATTENDANCE_REPEAT_MINUTES = 10;
+
+    // Con cuántos días de anticipación un certificado de salud figura "Por vencer".
+    public const int HEALTH_CERTIFICATE_WARNING_DAYS = 30;
 
     // País de los celulares (código ISO): define cómo se interpretan la característica, el 0 y el 15.
     public const string CEL_COUNTRY = 'AR';
@@ -133,6 +139,8 @@ class Client extends Authenticatable
         return [
             // La fecha de nacimiento se maneja como fecha (Carbon) en lugar de texto.
             'fecha_nacimiento' => 'date',
+            // Hasta cuándo sirve el certificado de salud (null = sin fecha cargada).
+            'certificado_salud_vencimiento' => 'date',
             // Permisos de aviso como verdadero o falso, con la fecha en que se dieron.
             'acepta_avisos_whatsapp' => 'boolean',
             'acepta_avisos_whatsapp_at' => 'datetime',
@@ -152,6 +160,77 @@ class Client extends Authenticatable
             // en la base y en sus backups no se leen; el modelo las cifra y descifra solo.
             'observaciones_dolencias' => 'encrypted',
         ];
+    }
+
+    /**
+     * Situación del certificado de salud del socio.
+     *
+     * Precondiciones:
+     * - Ninguna: el archivo y la fecha pueden estar vacíos.
+     *
+     * Postcondiciones:
+     * - Con fecha: Expired si es anterior a hoy, Expiring si vence de hoy a dentro de 30 días
+     *   (HEALTH_CERTIFICATE_WARNING_DAYS) y Valid si falta más. No importa si está el archivo: hay
+     *   gimnasios que guardan el certificado en papel.
+     * - Sin fecha: Undated si está el archivo y Missing si no hay nada.
+     * - Usa el mismo criterio que el scope withHealthCertificateStatus(). No modifica nada.
+     *
+     * @return HealthCertificateStatusEnum La situación.
+     */
+    public function healthCertificateStatus(): HealthCertificateStatusEnum
+    {
+        // Último día en que vale.
+        $expiration = $this->certificado_salud_vencimiento;
+
+        // Elige según la fecha y, si no hay, según el archivo.
+        return match (true) {
+            // Sin fecha: con archivo falta cargarla; sin archivo falta todo.
+            $expiration === null => filled($this->certificado_salud_path) ? HealthCertificateStatusEnum::Undated : HealthCertificateStatusEnum::Missing,
+            // El día del vencimiento todavía vale.
+            $expiration->isBefore(today()) => HealthCertificateStatusEnum::Expired,
+            // Vence pronto.
+            $expiration->lessThanOrEqualTo(today()->addDays(self::HEALTH_CERTIFICATE_WARNING_DAYS)) => HealthCertificateStatusEnum::Expiring,
+            // Falta bastante.
+            default => HealthCertificateStatusEnum::Valid,
+        };
+    }
+
+    /**
+     * Filtra los socios según la situación de su certificado de salud.
+     *
+     * Precondiciones:
+     * - Se usa como Client::query()->withHealthCertificateStatus($status).
+     *
+     * Postcondiciones:
+     * - La consulta solo trae los socios cuyo healthCertificateStatus() es $status. No la ejecuta
+     *   ni modifica datos.
+     *
+     * @param  Builder<Client>  $query  Consulta a la que se agrega el filtro.
+     * @param  HealthCertificateStatusEnum  $status  Situación buscada.
+     */
+    #[Scope]
+    protected function withHealthCertificateStatus(Builder $query, HealthCertificateStatusEnum $status): void
+    {
+        // Columna con la fecha.
+        $column = 'certificado_salud_vencimiento';
+        // Último día que cuenta como "por vencer".
+        $limit = today()->addDays(self::HEALTH_CERTIFICATE_WARNING_DAYS);
+
+        // Mismo criterio que healthCertificateStatus(); whereDate porque SQLite guarda la hora.
+        match ($status) {
+            // Ni fecha ni archivo (una ruta vacía es lo mismo que ninguna).
+            HealthCertificateStatusEnum::Missing => $query->whereNull($column)
+                ->where(fn (Builder $query): Builder => $query->whereNull('certificado_salud_path')->orWhere('certificado_salud_path', '')),
+            // Archivo sin fecha.
+            HealthCertificateStatusEnum::Undated => $query->whereNull($column)
+                ->whereNotNull('certificado_salud_path')->where('certificado_salud_path', '!=', ''),
+            // Después del límite.
+            HealthCertificateStatusEnum::Valid => $query->whereDate($column, '>', $limit),
+            // De hoy al límite, los dos inclusive.
+            HealthCertificateStatusEnum::Expiring => $query->whereDate($column, '>=', today())->whereDate($column, '<=', $limit),
+            // Antes de hoy.
+            HealthCertificateStatusEnum::Expired => $query->whereDate($column, '<', today()),
+        };
     }
 
     /**

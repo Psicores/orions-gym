@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Clients;
 
 use App\Enums\ClientStatusEnum;
+use App\Enums\HealthCertificateStatusEnum;
 use App\Enums\MembershipStatusEnum;
 use App\Filament\Resources\Clients\Actions\RegisterPaymentAction;
 use App\Filament\Resources\Clients\Pages\EditClient;
@@ -39,6 +40,7 @@ use Filament\Support\Enums\TextSize;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -295,6 +297,14 @@ class ClientResource extends Resource
                                     ->openable()
                                     // Agrega un botón para descargar el archivo.
                                     ->downloadable(),
+                                // Hasta cuándo sirve el certificado (columna certificado_salud_vencimiento, opcional).
+                                DatePicker::make('certificado_salud_vencimiento')
+                                    // Texto que ve el usuario sobre el campo.
+                                    ->label('Vencimiento del certificado')
+                                    // Debajo del certificado, no de la foto (en el celular hay una sola columna).
+                                    ->columnStart(['lg' => 2])
+                                    // Para qué sirve, y qué pasa si se cambia el archivo.
+                                    ->helperText('Opcional. Si subís un certificado nuevo, actualizá la fecha. Solo avisa: no impide el ingreso.'),
                             ]),
                     ]),
             ]);
@@ -580,6 +590,16 @@ class ClientResource extends Resource
                             ->openUrlInNewTab()
                             // Texto cuando no está cargado.
                             ->placeholder('No cargado'),
+                        // Situación del certificado: vigente, por vencer, vencido o sin fecha.
+                        TextEntry::make('certificado_salud_estado')
+                            // Etiqueta del dato.
+                            ->label('Vencimiento del certificado')
+                            // Se calcula: no es una columna (ver Client::healthCertificateStatus()).
+                            ->state(fn (Client $record): HealthCertificateStatusEnum => $record->healthCertificateStatus())
+                            // Etiqueta de color, definida en el enum (ámbar, nunca rojo).
+                            ->badge()
+                            // Debajo, la fecha.
+                            ->helperText(fn (Client $record): ?string => $record->certificado_salud_vencimiento?->format('d/m/Y')),
                         // Dolencias u observaciones, a todo el ancho.
                         TextEntry::make('observaciones_dolencias')
                             // Etiqueta del dato.
@@ -733,6 +753,16 @@ class ClientResource extends Resource
             ->filters([
                 // Filtro para ver solo activos, solo dados de baja o todos.
                 TrashedFilter::make(),
+                // Filtro por la situación del certificado de salud.
+                SelectFilter::make('certificado_salud')
+                    // Texto del filtro.
+                    ->label('Certificado de salud')
+                    // Sin certificado, sin fecha, vigente, por vencer o vencido.
+                    ->options(HealthCertificateStatusEnum::class)
+                    // No es una columna: usa el scope del modelo. Sin elegir nada, no filtra.
+                    ->query(fn (Builder $query, array $data): Builder => filled($data['value'] ?? null)
+                        ? $query->withHealthCertificateStatus(HealthCertificateStatusEnum::from($data['value']))
+                        : $query),
             ])
             // Acciones de cada fila.
             ->recordActions([

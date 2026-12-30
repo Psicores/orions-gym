@@ -195,6 +195,7 @@ Resultado: la membresía queda **Entrenando** con los créditos del plan, el pag
 2. Usá las **pestañas** para filtrar por estado: Todos, Entrenando, En pausa, Activo temporal, Congelado, Inactivo. Cada una muestra cuántos hay.
 3. Escribí en el **buscador** el nombre, el apellido o el DNI. Podés combinar, por ejemplo "juan perez".
 4. Hacé clic en el encabezado de una columna para ordenar por nombre, apellido o vencimiento.
+5. El **filtro** (el embudo) muestra los dados de baja o busca por la situación del [certificado de salud](#saber-a-quién-pedirle-el-certificado-de-salud).
 
 ### Ver la ficha de un cliente
 
@@ -202,7 +203,7 @@ Hacé clic en la fila del cliente. La ficha es la pantalla de trabajo de recepci
 
 | Pestaña | Qué muestra |
 | --- | --- |
-| **Ficha** | Foto, nombre, DNI, estado y vencimiento; la membresía vigente con sus créditos y sus congelamientos; el último pago; contacto, certificado y observaciones de salud |
+| **Ficha** | Foto, nombre, DNI, estado y vencimiento; la membresía vigente con sus créditos y sus congelamientos; el último pago; contacto, certificado con su vencimiento y observaciones de salud |
 | **Membresías** | Todas las membresías del cliente, la más nueva primero |
 | **Pagos** | El historial de pagos, con el total al pie y un filtro por medio de pago |
 | **Rutina** | La rutina activa y las anteriores, y su progreso (ver [Rutinas](#rutinas)) |
@@ -234,9 +235,24 @@ La **Fecha de vencimiento** aparece en gris porque no se edita: la calcula el si
 1. Abrí la ficha y hacé clic en **Editar**.
 2. Pasá a la pestaña **Foto y certificado**.
 3. Arrastrá el archivo o hacé clic para elegirlo. Para reemplazar uno, quitá el anterior con la cruz y subí el nuevo.
-4. Hacé clic en **Guardar cambios**.
+4. Si el certificado tiene fecha, cargala en **Vencimiento del certificado**. Es opcional, y también sirve si lo guardás en papel. Cuando subas uno nuevo, acordate de actualizarla.
+5. Hacé clic en **Guardar cambios**.
 
 Estos archivos se guardan en un espacio privado: solo se ven desde el panel, con enlaces que dejan de funcionar a los 30 minutos.
+
+### Saber a quién pedirle el certificado de salud
+
+En **Clientes**, abrí el **filtro** y elegí una opción en **Certificado de salud**:
+
+| Opción | Quiénes son |
+| --- | --- |
+| **Sin certificado** | No tienen archivo ni fecha |
+| **Sin fecha** | Tienen el archivo, pero nadie cargó hasta cuándo sirve |
+| **Vigente** | Vence dentro de más de 30 días |
+| **Por vencer** | Vence en los próximos 30 días. El día del vencimiento todavía vale |
+| **Vencido** | Venció antes de hoy |
+
+El socio ve un aviso en su portal cuando está por vencer o vencido. **Nunca impide el ingreso:** solo avisa.
 
 ### Cambiar el estado de un cliente a mano
 
@@ -839,7 +855,7 @@ El **termómetro de ocupación** dice "Tranqui", "Movido" o "A pleno" según cu�
 
 **Mi año** se llena solo con cada ingreso que el socio registra con el QR: no hay que cargar nada. Arranca el 1 de enero y, si el socio tiene ingresos de años anteriores, puede elegir el año. La imagen para compartir lleva el logo y el nombre del gimnasio, el nombre de pila del socio y sus ingresos; nada de DNI ni datos de contacto. Se arma en el celular del socio: en el celular abre el menú de compartir y en la computadora se descarga.
 
-Un socio nunca ve datos de otro. El portal tampoco le muestra sus observaciones de salud, su certificado, su teléfono ni su fecha de nacimiento.
+Un socio nunca ve datos de otro. El portal tampoco le muestra sus observaciones de salud, el archivo de su certificado, su teléfono ni su fecha de nacimiento. Del certificado solo le avisa si venció o está por vencer.
 
 ### Problemas frecuentes del socio
 

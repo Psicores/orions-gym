@@ -1,9 +1,9 @@
 {{--
     Inicio del portal del socio (ver App\Livewire\MemberDashboard).
-    Recibe $client, $membership (la membresía vigente con su plan, o null), $announcements
-    (los anuncios vigentes que el socio todavía no cerró), $yearVisits (ingresos del año, para la
-    tarjeta que lleva a "Mi año") y $reviewVisits (cuántas veces vino, si hay que invitarlo a opinar;
-    si no, null).
+    Recibe $client, $membership (la membresía vigente con su plan, o null), $certificateNotice
+    (aviso del certificado de salud, o null), $announcements (los anuncios vigentes que el socio
+    todavía no cerró), $yearVisits (ingresos del año, para la tarjeta que lleva a "Mi año") y
+    $reviewVisits (cuántas veces vino, si hay que invitarlo a opinar; si no, null).
 --}}
 @php
     use App\Enums\MembershipStatusEnum;
@@ -53,6 +53,17 @@
             <x-heroicon-o-chevron-right class="size-5 shrink-0 text-ceniza" />
         </a>
     @endunless
+
+    {{-- Certificado de salud vencido o por vencer: solo avisa, no bloquea el ingreso. Ámbar, nunca rojo. --}}
+    @if ($certificateNotice)
+        <div class="mt-5 flex items-center gap-3 rounded-2xl border border-oxido/50 bg-oxido/10 px-4 py-3 text-sm text-niebla">
+            <x-heroicon-o-document-text class="size-6 shrink-0 text-oxido" />
+            <span class="flex-1">
+                <span class="block font-semibold">Tu certificado de salud</span>
+                <span class="block text-ceniza">{{ $certificateNotice }}</span>
+            </span>
+        </div>
+    @endif
 
     {{-- Anuncios del gimnasio: cada socio los puede cerrar y no le vuelven a aparecer. --}}
     @if ($announcements->isNotEmpty())

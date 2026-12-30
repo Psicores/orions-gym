@@ -10,9 +10,8 @@ Es la lista única de Orions: todo se hace en este repo. El de la plantilla se s
 | Orden | ID | Tarea | Prioridad | Tamaño |
 | --- | --- | --- | --- | --- |
 | 1 | — | [Antes de abrir](#antes-de-abrir): probar los pagos y cargar los planes | P0 | S |
-| 2 | ORI-15 | Vencimiento del certificado de salud | P2 | S |
-| 3 | ORI-16 | Aumento de precios en lote | P2 | S |
-| 4 | ORI-17 | Cumpleaños del día | P2 | S |
+| 2 | ORI-16 | Aumento de precios en lote | P2 | S |
+| 3 | ORI-17 | Cumpleaños del día | P2 | S |
 | — | ORI-06, ORI-07 y ORI-09 | [Ideas](#ideas-ori-06-ori-07-y-ori-09) sin definir | — | — |
 
 Tamaño: **S**, uno o dos archivos; **M**, modelo, pantalla y tests; **L**, varias pantallas o reglas de la
@@ -20,9 +19,10 @@ membresía. El primero va antes de arrancar con socios reales, en enero de 2027.
 entre sí: el orden es una sugerencia.
 
 **Ya están en `master` y en el servidor:** ORI-01, ORI-02, ORI-03, ORI-04, ORI-05, ORI-10, ORI-11, ORI-12,
-ORI-13 y ORI-14 ([detalle](#hechas)).
+ORI-13, ORI-14 y ORI-18 ([detalle](#hechas)).
 
-**Terminada, sin publicar:** ORI-18, en la rama local `feature/aviso-de-caidas`. No tiene migraciones.
+**Terminada, sin publicar:** ORI-15, en la rama local `feature/vencimiento-certificado`. Al publicarla hay que
+correr la migración en el servidor.
 
 ORI-08, reservas con cupo, se descartó: el gimnasio no tiene clases para
 reservar.
@@ -62,7 +62,7 @@ composer install && npm install
 cp .env.example .env && php artisan key:generate   # completar base de datos y ADMIN_*
 php artisan migrate && php artisan db:seed
 php artisan storage:link
-php artisan test --compact              # 506 tests en verde el 30/12/2026
+php artisan test --compact              # 516 tests en verde el 30/12/2026
 ```
 
 Si ya hay una copia del repo, alcanza con `git pull`, `composer install` y `php artisan migrate`. Para usar
@@ -93,19 +93,6 @@ una base existente con observaciones de salud hace falta su misma `APP_KEY`: est
 **En el servidor**, usar siempre `/opt/alt/php84/usr/bin/php`. El `/usr/bin/php` tiene bloqueada `proc_open`,
 y con él fallan las tareas de la noche y las copias. Después de cada push: una copia de la base,
 `composer install --no-dev`, `artisan migrate --force`, `optimize:clear` y `optimize`.
-
-## ORI-15 · Vencimiento del certificado de salud · P2
-
-**Qué hace.** Guarda hasta cuándo sirve el certificado, con un filtro en Clientes (vencido, por vencer, sin
-fecha, sin certificado) y un aviso en ámbar en el portal. No bloquea el ingreso.
-
-**Receta** (`6379509`):
-
-- **Nuevos:** migración `2026_12_29_130000_add_health_certificate_expiration_to_clients_table`,
-  `HealthCertificateStatusEnum` y `HealthCertificateTest`.
-- **Cambian:** `Client`, `ClientResource`, `MemberDashboard` y su vista, `DemoClientSeeder` y el manual.
-
-**Aceptación:** el día del vencimiento todavía vale, y los certificados ya cargados quedan "sin fecha", no vencidos.
 
 ## ORI-16 · Aumento de precios en lote · P2
 
@@ -267,5 +254,14 @@ daban 500.
 
 **Falta:**
 
-- [ ] Publicarlo: `git push` y `optimize` en el servidor.
 - [ ] Crear el monitor en UptimeRobot (pasos en el README).
+
+### ORI-15 · Vencimiento del certificado de salud · P2
+
+**Hecho.** Fecha opcional en **Editar → Foto y certificado**, situación en la ficha, filtro en Clientes (sin
+certificado, sin fecha, vigente, por vencer, vencido) y aviso en ámbar en el portal desde 30 días antes. No bloquea el
+ingreso. El día del vencimiento todavía vale, y los certificados ya cargados quedan "sin fecha".
+
+**Falta:**
+
+- [ ] Publicarlo: `git push`, copia de la base, `migrate --force` y `optimize` en el servidor.
