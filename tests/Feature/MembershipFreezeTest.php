@@ -27,6 +27,8 @@ use App\Services\Payments\PaymentCorrectionService;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\Testing\TestAction;
+use Illuminate\Console\Scheduling\Event;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use InvalidArgumentException;
 use Livewire\Livewire;
@@ -144,9 +146,11 @@ class MembershipFreezeTest extends TestCase
 
     public function test_the_resume_task_runs_before_the_cycle_close(): void
     {
-        $this->artisan('schedule:list')
-            ->expectsOutputToContain('55 0 * * *')
-            ->assertSuccessful();
+        $expressionOf = fn (string $command): ?string => collect(app(Schedule::class)->events())
+            ->first(fn (Event $event): bool => str_contains((string) $event->command, $command))?->expression;
+
+        $this->assertSame('55 0 * * *', $expressionOf('memberships:resume-frozen'));
+        $this->assertSame('0 1 * * *', $expressionOf('memberships:update-completed-cycles'));
     }
 
     /**

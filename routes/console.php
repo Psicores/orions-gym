@@ -12,6 +12,12 @@ Artisan::command('inspire', function () {
 // Piloto automático de la madrugada (hora argentina, la zona de la app). Para que corra en el
 // servidor hace falta la entrada de cron que ejecuta "php artisan schedule:run" (ver README).
 
+// Cada 5 minutos — Señal del cron: anota la hora para que /up/full sepa que las tareas corren. Es un comando a
+// propósito: una función de Schedule::call() andaría aunque proc_open esté bloqueada y las demás fallen.
+Schedule::command('cron:signal')
+    // Más seguido de lo que consulta el monitoreo no hace falta.
+    ->everyFiveMinutes();
+
 // 00:55 — Vuelta de los congelados: reanuda las membresías cuya fecha prevista ya llegó. Va antes del
 // cierre de ciclos: primero se corre el vencimiento y recién después se mira si venció.
 Schedule::command('memberships:resume-frozen')
