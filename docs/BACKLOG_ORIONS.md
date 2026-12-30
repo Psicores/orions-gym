@@ -1,8 +1,8 @@
 # Backlog de Orions
 
-Qué falta en `orions-gym` y cómo retomarlo desde otra computadora. Actualizado el 29/12/2026.
+Qué falta en `orions-gym` y cómo retomarlo desde otra computadora. Actualizado el 30/12/2026.
 
-Este backlog es independiente: todo se hace en este repo. El de la plantilla se sigue aparte, en el repo
+Es la lista única de Orions: todo se hace en este repo. El de la plantilla se sigue aparte, en el repo
 `gym-plantilla`; la copia que hay en esta carpeta es vieja y no sirve para saber qué falta.
 
 ## Lo que falta
@@ -28,19 +28,32 @@ entre sí: el orden es una sugerencia.
 **Ya están en `master` y en el servidor:** ORI-01, ORI-02, ORI-03, ORI-10 y ORI-11
 ([detalle](#hechas)). ORI-08, reservas con cupo, se descartó: el gimnasio no tiene clases para reservar.
 
-**Código de ejemplo, opcional.** Casi todas ya se hicieron en `gym-plantilla` y se pueden mirar ahí, pero no
-hace falta: cada tarea dice lo necesario. Los repos no comparten historial, así que se adapta a mano.
+## Cómo traer el código de la plantilla
 
-| Acá | Commits en la plantilla |
-| --- | --- |
-| ORI-12 | `5c28088` |
-| ORI-04 | `46695be` |
-| ORI-13 | `3f03a06`, `21e7c9f`, `8b97f54`, `2707b97`, `7fc4ccd`, `d4a1f49`, `5eff4ae`\* y `b3bbfa7`\* |
-| ORI-14 | `6bb3b63`\* |
-| ORI-15, ORI-16 y ORI-17 | `6379509`; `3e24196` y `a2f0f66`; `3aac364` |
-| ORI-18 | `50b26d3` |
+Las ocho tareas que tienen **Receta** ya están programadas en `gym-plantilla`. Los repos no comparten
+historial, así que se copia a mano, siempre desde la misma versión:
 
-\* Al 29/12/2026 todavía no estaban en GitHub, solo en la computadora donde se hicieron.
+```bash
+git clone git@github.com:Psicores/gym-plantilla.git ~/Documentos/gym-plantilla   # si no está
+mkdir ~/plantilla-cb92bd3
+git -C ~/Documentos/gym-plantilla archive cb92bd3 | tar -x -C ~/plantilla-cb92bd3
+```
+
+- **Archivos nuevos:** copiarlos de esa carpeta.
+- **Archivos que ya están acá:** ver el cambio con
+  `git -C ~/Documentos/gym-plantilla diff <commit>^1 <commit> -- <archivo>` y aplicarlo a mano.
+- **Carpetas y namespaces:** `app/Filament/Core`, `Site` y `Routines` pasan a `app/Filament/`.
+  `ClientRoutinesRelationManager` va a `app/Filament/Resources/Clients/RelationManagers/`.
+- **Sacar:** `Modules::enabled()`, `#[RequiresModule]`, `Suspension::active()`, lo de `gym:export`, las marcas
+  `<!-- modulo:… -->` del manual, y los tests de módulos y del panel suspendido.
+- **Cambiar nombres:** `Brand::name()` por `config('gym.name')`, el scope de pagos `valid()` por `active()`, y
+  las clases CSS `gym-stack-*`, `gym-modal` y `gym-sale-*` por `orions-*`.
+- **Migraciones:** mantener el mismo nombre de archivo.
+- **Tests:** los que figuran en una receta se copian y se commitean.
+- **Estilos:** si cambian, `npm run build` y commitear `public/build`.
+
+Todas menos ORI-12 y ORI-18 se ensayaron juntas sobre una copia de Orions: la suite pasó de 415 a 521 tests,
+en verde.
 
 ## Retomar en otra computadora
 
@@ -62,8 +75,8 @@ una base existente con observaciones de salud hace falta su misma `APP_KEY`: est
 - Una rama por tarea. Los commits son locales: **no hacer `git push` sin que Fran lo pida.** Un push a
   `master` se publica solo en el servidor.
 - Las funciones centrales llevan PHPDoc con precondiciones y postcondiciones, y un comentario por línea.
-- Los tests que Claude escribe para verificar una tarea se borran antes del commit. Los existentes tienen
-  que seguir pasando.
+- Los tests que Claude escribe para verificar una tarea se borran antes del commit, salvo los que pide la
+  tarea. Los existentes tienen que seguir pasando.
 - No usar `migrate:fresh` sin preguntar: la base local puede tener datos cargados a mano.
 - Las deudas se marcan en ámbar, nunca en rojo.
 - El servidor no corre npm: si cambian CSS o JS, correr `npm run build` y commitear `public/build`.
@@ -87,11 +100,13 @@ y con él fallan las tareas de la noche y las copias. Después de cada push: una
 
 **Problema.** MySQL guarda las claves de un JSON en su propio orden. `RemoveDemoData::handle()` compara cada
 sección del sitio con el ejemplo usando `===`, que en un arreglo con claves también mira el orden: en el
-servidor puede no reconocerla y dejar en la página pública horarios, dirección y opiniones de ejemplo. Los
-tests usan SQLite y no lo ven.
+servidor no reconoce los horarios, y quedan publicados con la dirección de ejemplo. Las opiniones se borran
+bien. Reproducido en MySQL el 30/12/2026. Los tests usan SQLite y no lo ven.
 
 **Solución.** Ordenar las claves de los dos lados antes de comparar, en todos los niveles. Las listas
 conservan su orden, que sí es parte del contenido.
+
+**Receta** (`5c28088`): `sortKeys()` en `app/Support/DemoData.php` y su test.
 
 **Aceptación:**
 
@@ -126,6 +141,21 @@ incluye a los congelados que deben.
 - [ ] `memberships:renew-credits`: no iniciar el mes adelantado de una congelada. Si no, pierde las clases que
       le quedaban.
 - [ ] `creditsResetNotice()`: no mostrarlo mientras está congelada, porque esa fecha se va a correr.
+
+**Receta** (`46695be`). Trae las reglas y los estados. **No** trae lo del mes adelantado ni el cobro del
+saldo, que la plantilla no tiene: esos puntos de la lista de arriba se programan acá.
+
+- **Nuevos:** migración `2026_12_29_110000_create_membership_freezes_table`, `MembershipFreeze`,
+  `FreezeMembershipAction`, `UnfreezeMembershipAction`, el comando `memberships:resume-frozen` y
+  `MembershipFreezeTest`.
+- **Modelos y estados:** `Membership`, `Client`, `MembershipStatusEnum` (Congelada) y `ClientStatusEnum`
+  (Congelado).
+- **Panel:** `ClientResource`, `ListClients`, `ViewClient`, `MembershipsRelationManager`,
+  `RegisterPaymentAction`, `WhatsAppNoticeAction`, `ClientsToCollect` y `AdminPanelProvider` (color `frozen`).
+- **Portal y manual:** `member-dashboard.blade.php`, `UserManual` y el manual.
+- **Procesos y configuración:** `UpdateCompletedCycles`, `routes/console.php`, `config/gym.php`
+  (`GYM_FREEZE_MAX_DAYS`), `.env.example`, `DemoClientSeeder` y `DatabaseSeederTest`.
+- **Si se cobra el saldo de una congelada:** lo acepta `registerBalancePayment()`, no `registerPayment()`.
 
 **Aceptación:**
 
@@ -166,6 +196,30 @@ asignan; dar de baja una rutina o una plantilla es solo de administradores.
 - `demo:remove` tiene que borrar también las rutinas de ejemplo.
 - Cambian los estilos: `npm run build` y commitear `public/build`.
 
+**Receta** (`3f03a06`, `21e7c9f`, `8b97f54`, `2707b97`, `7fc4ccd`, `d4a1f49`, `5eff4ae` y `b3bbfa7`):
+
+- **Migraciones:** `2026_12_01_120000_create_exercises_table`, `2026_12_01_130000_create_routines_tables` y
+  `2026_12_01_140000_create_routine_sessions_tables`.
+- **Modelos y permisos:** `Exercise`, `Routine`, `RoutineDay`, `RoutineLine`, `RoutineSession`,
+  `RoutineSessionEntry`, `MuscleGroupEnum`, `ExercisePolicy`, `RoutinePolicy`, `ExerciseFactory` y
+  `RoutineFactory`.
+- **Historial de pesos:** `App\Services\Routines\LoadProgress`.
+- **Panel:** `ExerciseResource`, `RoutineResource`, sus páginas y `ClientRoutinesRelationManager`.
+- **Portal:** `App\Livewire\MemberRoutine`, `livewire/member-routine.blade.php`,
+  `partials/member-load-progress.blade.php` y las dos vistas de `filament/routines/`.
+- **Datos:** `ExerciseSeeder` (38 ejercicios) y `DemoRoutineSeeder`.
+- **Tests:** `ExerciseTest`, `RoutineTest`, `ClientRoutineTest`, `MemberRoutineTest`, `RoutineProgressTest` y
+  `RoutineModuleTest`.
+- **Cambian:**
+  - `Client`: `routines()`, `routineSessions()` y `activeRoutine()`.
+  - `ClientResource::getRelations()`: sumar `ClientRoutinesRelationManager`.
+  - `routes/web.php` (`member.routine`) y `layouts/member.blade.php` (la barra).
+  - `filament/admin/styles.blade.php`: el bloque `.rutina-*`.
+  - `DatabaseSeeder`: `ExerciseSeeder` siempre, y `DemoRoutineSeeder` después de `DemoClientSeeder`.
+  - `RemoveDemoData`: borrar las plantillas de `DemoRoutineSeeder::TEMPLATES`.
+  - `SecurityHardeningTest`: el socio de ejemplo que se conserva ahora tiene asistencias; contar las demás.
+  - Manual: sección Rutinas y filas de las tablas.
+
 **Aceptación:**
 
 - [ ] Asigno una plantilla y ajusto la copia: la plantilla no cambia.
@@ -193,6 +247,19 @@ administrador decide qué se publica en la página del gimnasio.
 - [ ] Portal: el formulario en `/mi-perfil/opinion`, la invitación en Inicio y el enlace en Mi cuenta.
 - [ ] Panel: `SiteReviews` lista las de los socios además de las cargadas a mano.
 - [ ] Página pública: juntar las dos fuentes.
+
+**Receta** (`6bb3b63`):
+
+- **Nuevos:** migración `2026_12_29_160000_create_member_reviews_table`, `MemberReview`, `ReviewStatusEnum`,
+  `App\Livewire\MemberReviewForm`, las vistas `livewire/member-review-form` y `filament/site/member-review`, y
+  `MemberReviewTest`.
+- **Cambian:**
+  - `SiteReviews`: copiarla entera, con la vista `filament/pages/site-reviews.blade.php`.
+  - `Client`: `review()`, `shouldBeInvitedToReview()` y `dismissReviewInvite()`.
+  - `MemberDashboard` y su vista (la invitación), y `member-account.blade.php` (el enlace).
+  - `routes/web.php`: `member.review`; las opiniones de la web salen de `MemberReview::forLanding()`.
+  - Estilos `.estrellas*` en `app.css` y `.gym-opinion-*` en `filament/admin/styles.blade.php`.
+  - Manual: secciones Opiniones y Portal del socio.
 
 **Aceptación:**
 
@@ -225,12 +292,21 @@ dice si la aplicación arranca.
 **Cuidado:** el cron tiene que dejar una señal cada minuto y anotar además si `proc_open` está disponible. Una
 señal hecha con `Schedule::call()` anda aunque esté bloqueada, así que sola no detecta esta falla.
 
+**Receta** (`50b26d3`): `HealthCheckController` y la señal por minuto de `routes/console.php`. Esa señal no
+detecta que `proc_open` esté bloqueada: sumar ese control acá.
+
 **Aceptación:** con el cron detenido, o con `proc_open` bloqueada, responde 503. No muestra qué falló.
 
 ## ORI-15 · Vencimiento del certificado de salud · P2
 
 **Qué hace.** Guarda hasta cuándo sirve el certificado, con un filtro en Clientes (vencido, por vencer, sin
 fecha, sin certificado) y un aviso en ámbar en el portal. No bloquea el ingreso.
+
+**Receta** (`6379509`):
+
+- **Nuevos:** migración `2026_12_29_130000_add_health_certificate_expiration_to_clients_table`,
+  `HealthCertificateStatusEnum` y `HealthCertificateTest`.
+- **Cambian:** `Client`, `ClientResource`, `MemberDashboard` y su vista, `DemoClientSeeder` y el manual.
 
 **Aceptación:** el día del vencimiento todavía vale, y los certificados ya cargados quedan "sin fecha", no vencidos.
 
@@ -242,12 +318,24 @@ actual y el nuevo antes de confirmar.
 **Cuidados:** calcular en centavos enteros, y no dejar por el redondeo un precio igual o menor al actual. Un
 plan sin precio en efectivo sigue sin tenerlo.
 
+**Receta** (`3e24196`, con el arreglo para celular de `a2f0f66`):
+
+- **Nuevos:** `PriceIncrease` (`app/Services/Pricing/`), `PriceTargetEnum`, `IncreasePricesBulkAction`,
+  `price-increase-preview.blade.php` y `PriceIncreaseTest`.
+- **Cambian:** `PlanResource`, `PlanPolicy` (`increasePrices`) y el manual.
+
 **Aceptación:** se guarda exactamente lo que mostró la vista previa, todo o nada. Los pagos ya registrados no cambian.
 
 ## ORI-17 · Cumpleaños del día · P2
 
 **Qué hace.** Lista en el Escritorio de quienes cumplen hoy, con un botón para saludarlos por WhatsApp, solo a
 quienes aceptaron novedades. Si no cumple nadie, no ocupa lugar.
+
+**Receta** (`3aac364`):
+
+- **Nuevos:** `TodayBirthdays`, `BirthdayGreetingAction` y `TodayBirthdaysTest`.
+- **Cambian:** `Client` (`birthdayToday()`, `canReceiveNewsByWhatsApp()` y `birthdayGreetingUrl()`),
+  `config/gym.php` (texto `birthday`) y el manual.
 
 **Aceptación:** los nacidos el 29/02 aparecen el 28/02 en los años no bisiestos.
 
