@@ -59,4 +59,62 @@ class DemoSiteContentSeeder extends Seeder
             SiteContent::query()->firstOrCreate(['section' => SiteSectionEnum::from($section)], ['data' => $data]);
         }
     }
+
+    /**
+     * Indica si una sección sigue igual que como la cargó este seeder.
+     *
+     * Precondiciones:
+     * - Ninguna.
+     *
+     * Postcondiciones:
+     * - Devuelve true si la sección tiene contenido de ejemplo y conserva exactamente los mismos
+     *   valores. El orden de las claves no cuenta (MySQL las guarda en su propio orden); el de las
+     *   listas sí (por ejemplo, el de los horarios), porque es parte de lo que se muestra.
+     * - No modifica nada.
+     *
+     * @param  SiteContent  $content  Sección guardada.
+     * @return bool true si nadie la editó.
+     */
+    public static function isUntouched(SiteContent $content): bool
+    {
+        // Contenido de ejemplo de esa sección (null si no tiene).
+        $example = self::CONTENT[$content->section->value] ?? null;
+
+        // Mismos valores, sin mirar en qué orden quedaron las claves.
+        return $example !== null && self::sortKeys($example) === self::sortKeys($content->data);
+    }
+
+    /**
+     * Ordena las claves de un contenido, para poder compararlo.
+     *
+     * Precondiciones:
+     * - Ninguna.
+     *
+     * Postcondiciones:
+     * - Los arreglos con claves quedan ordenados por clave, en todos los niveles. Las listas
+     *   conservan su orden. Lo que no es un arreglo vuelve igual.
+     *
+     * @param  mixed  $value  Contenido, o una parte.
+     * @return mixed El mismo contenido con las claves ordenadas.
+     */
+    private static function sortKeys(mixed $value): mixed
+    {
+        // Un texto, un número o null no tienen claves.
+        if (! is_array($value)) {
+            // Vuelve igual.
+            return $value;
+        }
+
+        // Primero ordena lo de adentro.
+        $value = array_map(self::sortKeys(...), $value);
+
+        // Una lista se deja como está: su orden es contenido.
+        if (! array_is_list($value)) {
+            // Ordena por clave.
+            ksort($value);
+        }
+
+        // Devuelve el contenido listo para comparar.
+        return $value;
+    }
 }

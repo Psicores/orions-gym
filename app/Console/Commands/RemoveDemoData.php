@@ -42,9 +42,9 @@ class RemoveDemoData extends Command
      *   si conserva el DNI y el email de ejemplo (demo<DNI>@example.com): si alguien le cambió el
      *   email desde el panel, se lo considera real y no se toca.
      * - Ya no existen los anuncios de ejemplo (ver DemoAnnouncementSeeder::TITLES) ni sus dos banners.
-     * - Ya no existe el contenido de ejemplo de la página pública (ver DemoSiteContentSeeder):
-     *   solo se borra una sección si sigue exactamente igual al ejemplo; si alguien la editó
-     *   desde el panel, se la considera real y no se toca.
+     * - Ya no existe el contenido de ejemplo de la página pública (ver
+     *   DemoSiteContentSeeder::isUntouched()): solo se borra una sección si sigue igual al
+     *   ejemplo; si alguien la editó desde el panel, se la considera real y no se toca.
      * - Ya no existen los productos de ejemplo del kiosco (ver DemoKioskSeeder), tampoco los dados de
      *   baja, ni sus movimientos de stock. No se borran los que tienen ventas ni los que alguien
      *   editó (otro nombre o precio): los informa, para revisarlos a mano.
@@ -90,7 +90,7 @@ class RemoveDemoData extends Command
 
         // Secciones de la página pública que siguen con el contenido de ejemplo, sin tocar.
         SiteContent::query()->get()
-            ->filter(fn (SiteContent $content): bool => (DemoSiteContentSeeder::CONTENT[$content->section->value] ?? null) === $content->data)
+            ->filter(fn (SiteContent $content): bool => DemoSiteContentSeeder::isUntouched($content))
             ->each->delete();
 
         // Productos de ejemplo del kiosco: los que se borraron y los que hay que revisar.

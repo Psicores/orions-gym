@@ -10,27 +10,26 @@ Es la lista única de Orions: todo se hace en este repo. El de la plantilla se s
 | Orden | ID | Tarea | Prioridad | Tamaño |
 | --- | --- | --- | --- | --- |
 | 1 | — | [Antes de abrir](#antes-de-abrir): probar los pagos y cargar los planes | P0 | S |
-| 2 | ORI-12 | `demo:remove` deja contenido de ejemplo publicado en MySQL | P0 | S |
-| 3 | ORI-04 | Congelar la membresía | P1 | L |
-| 4 | ORI-13 | Rutinas e historial de pesos | P1 | L |
-| 5 | ORI-14 | Opiniones de los socios | P1 | M |
-| 6 | ORI-05 | Tablero del dueño | P1 | L |
-| 7 | ORI-18 | Aviso si el servidor o el cron fallan | P2 | S |
-| 8 | ORI-15 | Vencimiento del certificado de salud | P2 | S |
-| 9 | ORI-16 | Aumento de precios en lote | P2 | S |
-| 10 | ORI-17 | Cumpleaños del día | P2 | S |
+| 2 | ORI-04 | Congelar la membresía | P1 | L |
+| 3 | ORI-13 | Rutinas e historial de pesos | P1 | L |
+| 4 | ORI-14 | Opiniones de los socios | P1 | M |
+| 5 | ORI-05 | Tablero del dueño | P1 | L |
+| 6 | ORI-18 | Aviso si el servidor o el cron fallan | P2 | S |
+| 7 | ORI-15 | Vencimiento del certificado de salud | P2 | S |
+| 8 | ORI-16 | Aumento de precios en lote | P2 | S |
+| 9 | ORI-17 | Cumpleaños del día | P2 | S |
 | — | ORI-06, ORI-07 y ORI-09 | [Ideas](#ideas-ori-06-ori-07-y-ori-09) sin definir | — | — |
 
 Tamaño: **S**, uno o dos archivos; **M**, modelo, pantalla y tests; **L**, varias pantallas o reglas de la
-membresía. Los dos primeros van antes de arrancar con socios reales, en enero de 2027. El resto no depende
+membresía. El primero va antes de arrancar con socios reales, en enero de 2027. El resto no depende
 entre sí: el orden es una sugerencia.
 
-**Ya están en `master` y en el servidor:** ORI-01, ORI-02, ORI-03, ORI-10 y ORI-11
-([detalle](#hechas)). ORI-08, reservas con cupo, se descartó: el gimnasio no tiene clases para reservar.
+**Ya están en `master` y en el servidor:** ORI-01, ORI-02, ORI-03, ORI-10 y ORI-11 ([detalle](#hechas)).
+**Hecha en `fix/demo-remove-mysql`, sin publicar:** ORI-12. ORI-08, reservas con cupo, se descartó: el gimnasio no tiene clases para reservar.
 
 ## Cómo traer el código de la plantilla
 
-Las ocho tareas que tienen **Receta** ya están programadas en `gym-plantilla`. Los repos no comparten
+Las siete tareas que tienen **Receta** ya están programadas en `gym-plantilla`. Los repos no comparten
 historial, así que se copia a mano, siempre desde la misma versión:
 
 ```bash
@@ -52,7 +51,7 @@ git -C ~/Documentos/gym-plantilla archive cb92bd3 | tar -x -C ~/plantilla-cb92bd
 - **Tests:** los que figuran en una receta se copian y se commitean.
 - **Estilos:** si cambian, `npm run build` y commitear `public/build`.
 
-Todas menos ORI-12 y ORI-18 se ensayaron juntas sobre una copia de Orions: la suite pasó de 415 a 521 tests,
+Todas menos ORI-18 se ensayaron juntas sobre una copia de Orions: la suite pasó de 415 a 521 tests,
 en verde.
 
 ## Retomar en otra computadora
@@ -63,7 +62,7 @@ composer install && npm install
 cp .env.example .env && php artisan key:generate   # completar base de datos y ADMIN_*
 php artisan migrate && php artisan db:seed
 php artisan storage:link
-php artisan test --compact              # 415 tests en verde el 28/12/2026
+php artisan test --compact              # 416 tests en verde el 30/12/2026
 ```
 
 Si ya hay una copia del repo, alcanza con `git pull`, `composer install` y `php artisan migrate`. Para usar
@@ -90,28 +89,11 @@ una base existente con observaciones de salud hace falta su misma `APP_KEY`: est
 - [ ] Probar a mano en el panel y en el portal: pago adelantado, pago en partes, cobro del saldo, corregir y
       anular.
 - [ ] Cargar los planes con sus precios: al 29/12/2026, en producción no había ninguno.
-- [ ] Hacer ORI-12 antes de borrar los datos de ejemplo en el servidor.
+- [ ] Publicar ORI-12 antes de correr `demo:remove` en el servidor.
 
 **En el servidor**, usar siempre `/opt/alt/php84/usr/bin/php`. El `/usr/bin/php` tiene bloqueada `proc_open`,
 y con él fallan las tareas de la noche y las copias. Después de cada push: una copia de la base,
 `composer install --no-dev`, `artisan migrate --force`, `optimize:clear` y `optimize`.
-
-## ORI-12 · `demo:remove` deja contenido de ejemplo publicado en MySQL · P0
-
-**Problema.** MySQL guarda las claves de un JSON en su propio orden. `RemoveDemoData::handle()` compara cada
-sección del sitio con el ejemplo usando `===`, que en un arreglo con claves también mira el orden: en el
-servidor no reconoce los horarios, y quedan publicados con la dirección de ejemplo. Las opiniones se borran
-bien. Reproducido en MySQL el 30/12/2026. Los tests usan SQLite y no lo ven.
-
-**Solución.** Ordenar las claves de los dos lados antes de comparar, en todos los niveles. Las listas
-conservan su orden, que sí es parte del contenido.
-
-**Receta** (`5c28088`): `sortKeys()` en `app/Support/DemoData.php` y su test.
-
-**Aceptación:**
-
-- [ ] Un test guarda una sección de ejemplo con las claves en otro orden, y `demo:remove` la borra.
-- [ ] Una sección que el gimnasio ya editó se conserva.
 
 ## ORI-04 · Congelar la membresía · P1
 
@@ -399,3 +381,10 @@ ignora.
 **Hecho.** Borra los productos `DEMO-…`, sus movimientos de stock y las categorías de ejemplo vacías. No toca
 los que tienen ventas ni los que cambiaron de nombre o precio (el SKU no se ve en el panel, así que uno real
 puede conservarlo): los nombra en la salida.
+
+### ORI-12 · `demo:remove` dejaba horarios de ejemplo publicados en MySQL · P0
+
+**Hecho.** MySQL guarda las claves de un JSON en su propio orden y la comparación con el ejemplo fallaba: los
+horarios y la dirección de ejemplo quedaban en la página pública. Ahora compara sin mirar el orden de las
+claves (`DemoSiteContentSeeder::isUntouched()`). El orden de las listas sí cuenta, y una sección que el gimnasio
+editó se conserva.

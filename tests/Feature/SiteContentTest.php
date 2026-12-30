@@ -139,4 +139,21 @@ class SiteContentTest extends TestCase
         $this->assertTrue(SiteContent::query()->where('section', SiteSectionEnum::Horarios)->exists());
         $this->assertFalse(SiteContent::query()->where('section', SiteSectionEnum::Opiniones)->exists());
     }
+
+    public function test_removing_the_demo_data_ignores_the_order_of_the_keys_but_not_of_the_lists(): void
+    {
+        Storage::fake('public');
+        $this->seed(DemoSiteContentSeeder::class);
+        // MySQL devuelve las claves de un JSON en su propio orden: es el mismo contenido.
+        $schedule = SiteContent::query()->where('section', SiteSectionEnum::Horarios)->sole();
+        $schedule->update(['data' => array_reverse($schedule->data, preserve_keys: true)]);
+        // El orden de las opiniones sí es contenido: lo cambió el gimnasio.
+        $reviews = SiteContent::query()->where('section', SiteSectionEnum::Opiniones)->sole();
+        $reviews->update(['data' => ['opiniones' => array_reverse($reviews->data['opiniones'])]]);
+
+        $this->artisan('demo:remove', ['--force' => true])->assertSuccessful();
+
+        $this->assertModelMissing($schedule);
+        $this->assertModelExists($reviews);
+    }
 }
