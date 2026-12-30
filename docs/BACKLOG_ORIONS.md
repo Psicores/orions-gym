@@ -24,8 +24,9 @@ Tamaño: **S**, uno o dos archivos; **M**, modelo, pantalla y tests; **L**, vari
 membresía. El primero va antes de arrancar con socios reales, en enero de 2027. El resto no depende
 entre sí: el orden es una sugerencia.
 
-**Ya están en `master` y en el servidor:** ORI-01, ORI-02, ORI-03, ORI-10 y ORI-11 ([detalle](#hechas)).
-**Hecha en `fix/demo-remove-mysql`, sin publicar:** ORI-12. ORI-08, reservas con cupo, se descartó: el gimnasio no tiene clases para reservar.
+**Ya están en `master` y en el servidor:** ORI-01, ORI-02, ORI-03, ORI-10, ORI-11 y ORI-12
+([detalle](#hechas)). ORI-08, reservas con cupo, se descartó: el gimnasio no tiene clases para
+reservar.
 
 ## Cómo traer el código de la plantilla
 
@@ -89,7 +90,6 @@ una base existente con observaciones de salud hace falta su misma `APP_KEY`: est
 - [ ] Probar a mano en el panel y en el portal: pago adelantado, pago en partes, cobro del saldo, corregir y
       anular.
 - [ ] Cargar los planes con sus precios: al 29/12/2026, en producción no había ninguno.
-- [ ] Publicar ORI-12 antes de correr `demo:remove` en el servidor.
 
 **En el servidor**, usar siempre `/opt/alt/php84/usr/bin/php`. El `/usr/bin/php` tiene bloqueada `proc_open`,
 y con él fallan las tareas de la noche y las copias. Después de cada push: una copia de la base,
