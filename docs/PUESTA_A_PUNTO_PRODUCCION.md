@@ -98,7 +98,7 @@ KIOSK_STOCK_MODE=warn             # warn = vende y avisa; strict = no deja vende
 ```bash
 php artisan key:generate --force        # SOLO la primera vez
 php artisan migrate --force
-php artisan db:seed --force             # administrador del .env y planes base
+php artisan db:seed --force             # administrador del .env, planes base y ejercicios
 php artisan storage:link                # imágenes públicas (anuncios, productos, sitio)
 ```
 
@@ -157,7 +157,7 @@ php artisan filament:optimize # componentes e íconos de Filament en caché
 
 ## 9. Arranque limpio con datos reales
 
-- [ ] `SEED_DEMO_DATA=false` y `php artisan demo:remove` (borra clientes, anuncios y productos de ejemplo).
+- [ ] `SEED_DEMO_DATA=false` y `php artisan demo:remove` (borra clientes, rutinas, anuncios y productos de ejemplo).
 - [ ] Revisar los productos de ejemplo que el comando avise que no borró (con ventas o editados).
 - [ ] Crear las cuentas del personal (Personal) con su rol.
 - [ ] Cargar planes reales, socios, productos y stock inicial (conteo del día anterior).

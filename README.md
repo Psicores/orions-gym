@@ -133,6 +133,16 @@ Acción **Dar cortesía** en la ficha del cliente o en su membresía. Pasa una m
 y entrar aunque su fecha haya terminado. No cambia la fecha ni los créditos, y no termina sola:
 dura hasta que el socio paga o hasta que se le cambia el estado a mano.
 
+### Rutinas
+
+Menú **Rutinas**. Las puede armar y asignar cualquiera del personal; darlas de baja es solo de administradores.
+
+- **Ejercicios.** Catálogo con grupo muscular, indicaciones, foto y enlace de YouTube. Trae 38 ejercicios.
+- **Plantillas.** Rutinas modelo con días, series, repeticiones, descanso y carga. Al **Asignar** una, el
+  socio recibe una copia: ajustarla no cambia la plantilla.
+- **En la ficha del cliente**, pestaña **Rutina**: la activa (una sola por socio), las anteriores y el
+  progreso de sus cargas.
+
 ### QR de ingreso
 
 **QR de ingreso** lista los puntos de acceso (Recepción, otro salón...). Cada uno tiene su QR,
@@ -220,6 +230,8 @@ completa, directo en el portal.
   y se actualiza solo cada 5 minutos. Después, los anuncios vigentes y la tarjeta de la membresía:
   estado, créditos disponibles (o “Pase libre”), plan, vencimiento y días que faltan. Al final,
   la tarjeta **Mi año** con los ingresos del año.
+- **Rutina** (`/mi-perfil/rutina`). El día que le toca, con fotos y videos. Anota la carga de cada ejercicio y
+  marca el día como hecho. En **Mi progreso** ve cómo evolucionó cada carga y su mejor marca.
 - **Mi año** (`/mi-perfil/mi-anio`). Ingresos del año, calendario de los doce meses (un
   cuadradito por día), mejor mes, día favorito, horario habitual y racha más larga de semanas
   seguidas. Se calcula al momento con los ingresos del QR, así que se llena solo. **Compartir mi
@@ -267,7 +279,7 @@ composer setup        # dependencias, .env, clave, migraciones y assets
 Completar en `.env` `ADMIN_NAME`, `ADMIN_EMAIL` y `ADMIN_PASSWORD`, y después:
 
 ```bash
-php artisan db:seed   # administrador, planes y (con SEED_DEMO_DATA=true) datos de ejemplo
+php artisan db:seed   # administrador, planes, ejercicios y (con SEED_DEMO_DATA=true) datos de ejemplo
 composer run dev      # servidor en http://localhost:8000
 php artisan test      # pruebas
 ```
@@ -278,13 +290,13 @@ clases de Tailwind hay que correr `npm run build` y commitear el resultado.
 ### Datos iniciales y de ejemplo
 
 `php artisan db:seed` es el único comando de carga. Crea o actualiza el administrador del `.env`
-y crea los planes base que falten. Se puede correr las veces que haga falta: no duplica nada y no
+y crea los planes base y los ejercicios del catálogo que falten. Se puede correr las veces que haga falta: no duplica nada y no
 pisa planes, clientes ni anuncios existentes. Lo único que vuelve a escribir es el nombre y la
 contraseña del administrador, con los valores del `.env`.
 
 Con `SEED_DEMO_DATA=true` carga además 12 clientes de ejemplo (DNI `30100001` a `30100012`) con
-membresías y pagos, y 6 anuncios de ejemplo. **Es solo para desarrollo**: esos DNI están en el
-código y cualquiera podría entrar al portal con ellos. Para borrarlos:
+membresías y pagos, dos plantillas de rutina, semanas de progreso para seis de ellos y 6 anuncios.
+**Es solo para desarrollo**: esos DNI están en el código y cualquiera podría entrar al portal con ellos. Para borrarlos:
 
 ```bash
 php artisan demo:remove
@@ -380,9 +392,10 @@ ninguna copia) y `APP_KEY` (no va en la copia; sin ella no se leen las observaci
 | Comando | Para qué |
 | --- | --- |
 | `php artisan migrate:status` | Ver qué migraciones faltan aplicar |
-| `php artisan demo:remove` | Borrar los clientes, anuncios y productos de ejemplo |
+| `php artisan demo:remove` | Borrar los clientes, rutinas, anuncios y productos de ejemplo |
 | `php artisan clients:import socios.csv --plan="3_por_semana=3 días" --dry-run` | Simular la importación de socios desde un CSV (sin `--dry-run`, los guarda) |
 | `php artisan staff:create-admin` | Crear una cuenta de administrador (pide nombre, email y contraseña; no carga nada más) |
+| `php artisan db:seed --class=ExerciseSeeder --force` | Cargar los ejercicios del catálogo que falten, sin tocar nada más |
 | `php artisan db:seed --force` | Recrear el administrador del `.env` y los planes base que falten |
 | `php artisan schedule:list` | Ver las tareas automáticas y cuándo corren |
 | `php artisan memberships:update-completed-cycles` | Correr a mano el cierre de ciclos |
@@ -472,6 +485,8 @@ una cuenta de usuario aparte por cliente.
 - `plans`: catálogo con precio y créditos; baja lógica.
 - `memberships`: contratos con un plan, fechas, estado de acceso y créditos restantes.
 - `membership_freezes`: cada vez que se congeló una membresía, con las fechas, el motivo y quién.
+- `exercises`, `routines`, `routine_days` y `routine_lines`: catálogo, y rutinas (plantillas y las de cada socio).
+- `routine_sessions` y `routine_session_entries`: días que el socio marcó como hechos, y sus cargas.
 - `payments`: cobros de una membresía, con el usuario que los registró.
 - `attendances`: ingresos al gimnasio, con el cliente, la membresía usada y la fecha y hora.
 - `announcements`: anuncios, y `announcement_client`: qué socio cerró cuál.

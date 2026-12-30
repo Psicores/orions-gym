@@ -2,6 +2,9 @@
 
 namespace App\Providers\Filament;
 
+use App\Enums\SiteSectionEnum;
+use App\Filament\Resources\Exercises\ExerciseResource;
+use App\Filament\Resources\Products\ProductResource;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Enums\ThemeMode;
 use Filament\Http\Middleware\Authenticate;
@@ -93,6 +96,8 @@ class AdminPanelProvider extends PanelProvider
             ])
             // Arranca en modo claro; cada usuario puede cambiarlo desde su menú.
             ->defaultThemeMode(ThemeMode::Light)
+            // Orden de los grupos del menú: primero lo de todos los días, al final la administración del sitio.
+            ->navigationGroups([ProductResource::NAVIGATION_GROUP, ExerciseResource::NAVIGATION_GROUP, SiteSectionEnum::NAVIGATION_GROUP])
             // Los grupos del menú lateral quedan siempre abiertos: son pocos enlaces y no hace falta plegarlos.
             ->collapsibleNavigationGroups(false)
             // Estilos propios del panel (menú lateral y cabecera de color de los modales), después de los de Filament.

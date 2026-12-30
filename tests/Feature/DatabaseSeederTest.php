@@ -5,9 +5,11 @@ namespace Tests\Feature;
 use App\Enums\ClientStatusEnum;
 use App\Models\Announcement;
 use App\Models\Client;
+use App\Models\Exercise;
 use App\Models\Membership;
 use App\Models\Payment;
 use App\Models\Plan;
+use App\Models\Routine;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -34,6 +36,7 @@ class DatabaseSeederTest extends TestCase
         $this->assertSame(1, User::query()->count());
         $this->assertSame(3, Plan::query()->count());
         $this->assertSame(12, Client::withTrashed()->count());
+        $this->assertSame(5, Routine::query()->active()->count());
         $this->assertSame(1, Client::onlyTrashed()->count());
         $this->assertGreaterThan(0, Membership::query()->count());
         $this->assertGreaterThan(0, Payment::query()->count());
@@ -81,6 +84,9 @@ class DatabaseSeederTest extends TestCase
         $this->assertSame(3, Plan::query()->count());
         $this->assertSame(0, Client::withTrashed()->count());
         $this->assertSame(0, Announcement::query()->count());
+        // El catálogo de ejercicios es un dato base; las rutinas de ejemplo, no.
+        $this->assertSame(38, Exercise::query()->count());
+        $this->assertSame(0, Routine::query()->count());
     }
 
     public function test_the_seed_does_not_break_when_the_admin_variables_are_missing(): void

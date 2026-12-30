@@ -10,31 +10,30 @@ Es la lista única de Orions: todo se hace en este repo. El de la plantilla se s
 | Orden | ID | Tarea | Prioridad | Tamaño |
 | --- | --- | --- | --- | --- |
 | 1 | — | [Antes de abrir](#antes-de-abrir): probar los pagos y cargar los planes | P0 | S |
-| 2 | ORI-13 | Rutinas e historial de pesos | P1 | L |
-| 3 | ORI-14 | Opiniones de los socios | P1 | M |
-| 4 | ORI-05 | Tablero del dueño | P1 | L |
-| 5 | ORI-18 | Aviso si el servidor o el cron fallan | P2 | S |
-| 6 | ORI-15 | Vencimiento del certificado de salud | P2 | S |
-| 7 | ORI-16 | Aumento de precios en lote | P2 | S |
-| 8 | ORI-17 | Cumpleaños del día | P2 | S |
+| 2 | ORI-14 | Opiniones de los socios | P1 | M |
+| 3 | ORI-05 | Tablero del dueño | P1 | L |
+| 4 | ORI-18 | Aviso si el servidor o el cron fallan | P2 | S |
+| 5 | ORI-15 | Vencimiento del certificado de salud | P2 | S |
+| 6 | ORI-16 | Aumento de precios en lote | P2 | S |
+| 7 | ORI-17 | Cumpleaños del día | P2 | S |
 | — | ORI-06, ORI-07 y ORI-09 | [Ideas](#ideas-ori-06-ori-07-y-ori-09) sin definir | — | — |
 
 Tamaño: **S**, uno o dos archivos; **M**, modelo, pantalla y tests; **L**, varias pantallas o reglas de la
 membresía. El primero va antes de arrancar con socios reales, en enero de 2027. El resto no depende
 entre sí: el orden es una sugerencia.
 
-**Ya están en `master` y en el servidor:** ORI-01, ORI-02, ORI-03, ORI-10, ORI-11 y ORI-12
+**Ya están en `master` y en el servidor:** ORI-01, ORI-02, ORI-03, ORI-04, ORI-10, ORI-11 y ORI-12
 ([detalle](#hechas)).
 
-**Terminada, sin publicar:** ORI-04, en la rama local `feature/congelar-membresia`. Al publicarla hay que correr
-la migración en el servidor.
+**Terminada, sin publicar:** ORI-13, en la rama local `feature/rutinas`. Al publicarla hay que correr las
+migraciones y cargar los ejercicios en el servidor.
 
 ORI-08, reservas con cupo, se descartó: el gimnasio no tiene clases para
 reservar.
 
 ## Cómo traer el código de la plantilla
 
-Las seis tareas que tienen **Receta** ya están programadas en `gym-plantilla`. Los repos no comparten
+Las cinco tareas que tienen **Receta** ya están programadas en `gym-plantilla`. Los repos no comparten
 historial, así que se copia a mano, siempre desde la misma versión:
 
 ```bash
@@ -67,7 +66,7 @@ composer install && npm install
 cp .env.example .env && php artisan key:generate   # completar base de datos y ADMIN_*
 php artisan migrate && php artisan db:seed
 php artisan storage:link
-php artisan test --compact              # 443 tests en verde el 30/12/2026
+php artisan test --compact              # 493 tests en verde el 30/12/2026
 ```
 
 Si ya hay una copia del repo, alcanza con `git pull`, `composer install` y `php artisan migrate`. Para usar
@@ -98,69 +97,6 @@ una base existente con observaciones de salud hace falta su misma `APP_KEY`: est
 **En el servidor**, usar siempre `/opt/alt/php84/usr/bin/php`. El `/usr/bin/php` tiene bloqueada `proc_open`,
 y con él fallan las tareas de la noche y las copias. Después de cada push: una copia de la base,
 `composer install --no-dev`, `artisan migrate --force`, `optimize:clear` y `optimize`.
-
-## ORI-13 · Rutinas e historial de pesos · P1
-
-**Qué hace.**
-
-- **Panel:** un catálogo de ejercicios con foto y video de YouTube, y plantillas de rutina con días, series,
-  repeticiones, descanso y carga. Al asignarla, el socio recibe una copia que se ajusta sin tocar el original.
-- **Portal, "Mi rutina":** el día que le toca, con videos. Anota la carga de cada ejercicio viendo la de la
-  última vez, y marca el día como hecho.
-- **Portal, "Mi progreso":** por ejercicio, la curva, el último peso, su mejor marca y todas las cargas con
-  fecha. Junta todas sus rutinas, también las terminadas.
-- **Ficha del socio:** pestaña Rutina, con la activa, las anteriores y el mismo progreso.
-
-**Reglas:** una sola rutina activa por socio; asignar otra pasa la anterior al historial. Los profes arman y
-asignan; dar de baja una rutina o una plantilla es solo de administradores.
-
-**Conviene hacerla en cuatro ramas:**
-
-- [ ] **Catálogo:** `Exercise` con grupo muscular, su pantalla en el panel y los ejercicios iniciales.
-- [ ] **Rutinas:** `Routine`, `RoutineDay` y `RoutineLine`, las plantillas y la pestaña en la ficha.
-- [ ] **Portal:** `/mi-perfil/rutina`, `RoutineSession` y `RoutineSessionEntry`. La barra de abajo pasa de tres a
-      cinco botones, con el QR en el medio.
-- [ ] **Progreso:** un solo servicio que arma el historial para la ficha y para el portal.
-
-**Cuidados:**
-
-- `SecurityHeaders`: sumar `https://www.youtube-nocookie.com` a `frame-src`. Sin eso los videos no cargan.
-- En el servidor, cargar el catálogo solo con su seeder. No correr `db:seed` completo: vuelve a escribir el
-  nombre y la contraseña del administrador.
-- `demo:remove` tiene que borrar también las rutinas de ejemplo.
-- Cambian los estilos: `npm run build` y commitear `public/build`.
-
-**Receta** (`3f03a06`, `21e7c9f`, `8b97f54`, `2707b97`, `7fc4ccd`, `d4a1f49`, `5eff4ae` y `b3bbfa7`):
-
-- **Migraciones:** `2026_12_01_120000_create_exercises_table`, `2026_12_01_130000_create_routines_tables` y
-  `2026_12_01_140000_create_routine_sessions_tables`.
-- **Modelos y permisos:** `Exercise`, `Routine`, `RoutineDay`, `RoutineLine`, `RoutineSession`,
-  `RoutineSessionEntry`, `MuscleGroupEnum`, `ExercisePolicy`, `RoutinePolicy`, `ExerciseFactory` y
-  `RoutineFactory`.
-- **Historial de pesos:** `App\Services\Routines\LoadProgress`.
-- **Panel:** `ExerciseResource`, `RoutineResource`, sus páginas y `ClientRoutinesRelationManager`.
-- **Portal:** `App\Livewire\MemberRoutine`, `livewire/member-routine.blade.php`,
-  `partials/member-load-progress.blade.php` y las dos vistas de `filament/routines/`.
-- **Datos:** `ExerciseSeeder` (38 ejercicios) y `DemoRoutineSeeder`.
-- **Tests:** `ExerciseTest`, `RoutineTest`, `ClientRoutineTest`, `MemberRoutineTest`, `RoutineProgressTest` y
-  `RoutineModuleTest`.
-- **Cambian:**
-  - `Client`: `routines()`, `routineSessions()` y `activeRoutine()`.
-  - `ClientResource::getRelations()`: sumar `ClientRoutinesRelationManager`.
-  - `routes/web.php` (`member.routine`) y `layouts/member.blade.php` (la barra).
-  - `filament/admin/styles.blade.php`: el bloque `.rutina-*`.
-  - `DatabaseSeeder`: `ExerciseSeeder` siempre, y `DemoRoutineSeeder` después de `DemoClientSeeder`.
-  - `RemoveDemoData`: borrar las plantillas de `DemoRoutineSeeder::TEMPLATES`.
-  - `SecurityHardeningTest`: el socio de ejemplo que se conserva ahora tiene asistencias; contar las demás.
-  - Manual: sección Rutinas y filas de las tablas.
-
-**Aceptación:**
-
-- [ ] Asigno una plantilla y ajusto la copia: la plantilla no cambia.
-- [ ] El socio anota 40 kg hoy y 42,5 kg la próxima: ve la diferencia y su mejor marca, y la ficha muestra lo mismo.
-- [ ] Un socio no puede ver ni cambiar la rutina de otro.
-- [ ] A 360 px entran los cinco botones de la barra y no hay scroll horizontal.
-- [ ] Un video se reproduce dentro del portal.
 
 ## ORI-14 · Opiniones de los socios · P1
 
@@ -353,6 +289,18 @@ pendiente", y "Para cobrar" incluye a los congelados que deben. Pagar el saldo n
 
 A un congelado no se le puede mandar el aviso de WhatsApp, aunque deba un saldo.
 
+### ORI-13 · Rutinas e historial de pesos · P1
+
+**Hecho.** Catálogo de 38 ejercicios, plantillas, rutina propia de cada socio y pestaña **Rutina** en la ficha. En
+el portal, **Mi rutina** (día que toca, videos, cargas) y **Mi progreso**. Los datos de ejemplo traen semanas de
+progreso y `demo:remove` los borra.
+
+Cambios respecto de la plantilla: el campo "Carga de hoy" arranca vacío, porque la carga anterior dentro del campo
+parecía ya anotada; y el menú Rutinas va antes de Admin del sitio.
+
 **Falta:**
 
-- [ ] Publicarla: `git push`, copia de la base, `migrate --force` y `optimize` en el servidor.
+- [ ] Publicarla: `git push`, copia de la base, `migrate --force`,
+      `db:seed --class=ExerciseSeeder --force` y `optimize` en el servidor. **No** correr `db:seed` completo:
+      vuelve a escribir el nombre y la contraseña del administrador.
+- [ ] Cargar fotos y videos de los ejercicios: el catálogo viene sin ninguno.

@@ -13,7 +13,7 @@ Orions tiene tres partes. Todas comparten la misma pantalla de ingreso.
 | Parte | Dirección | Quién la usa | Para qué |
 | --- | --- | --- | --- |
 | Sitio público | `/` | Cualquier persona | Ver la presentación del gimnasio, los planes y las novedades |
-| Portal del socio | `/mi-perfil` | Los clientes | Ver su membresía, escanear el QR de ingreso y consultar su historial |
+| Portal del socio | `/mi-perfil` | Los clientes | Ver su membresía y su rutina, escanear el QR de ingreso y consultar su historial |
 | Panel de administración | `/admin` | El personal | Cargar clientes, cobrar, administrar planes y anuncios |
 
 El menú del panel tiene estas secciones:
@@ -23,6 +23,7 @@ El menú del panel tiene estas secciones:
 | **Escritorio** | El resumen del día: cuántos entrenan, cuántos deben y a quién hay que cobrarle |
 | **Clientes** | El listado de socios y la ficha de cada uno, con sus membresías y pagos |
 | **QR de ingreso** | El cartel con el código que los socios escanean al llegar |
+| **Rutinas → Rutinas y plantillas, Ejercicios** | Las rutinas modelo, las de cada socio y el catálogo de ejercicios |
 | **Manual de uso** | Esta guía (solo la ve la cuenta del administrador) |
 | **Admin del sitio → Planes** | El catálogo de planes y sus precios |
 | **Admin del sitio → Anuncios** | Las novedades que ven los socios y el público |
@@ -197,13 +198,14 @@ Resultado: la membresía queda **Entrenando** con los créditos del plan, el pag
 
 ### Ver la ficha de un cliente
 
-Hacé clic en la fila del cliente. La ficha es la pantalla de trabajo de recepción y tiene tres pestañas.
+Hacé clic en la fila del cliente. La ficha es la pantalla de trabajo de recepción y tiene cuatro pestañas.
 
 | Pestaña | Qué muestra |
 | --- | --- |
 | **Ficha** | Foto, nombre, DNI, estado y vencimiento; la membresía vigente con sus créditos y sus congelamientos; el último pago; contacto, certificado y observaciones de salud |
 | **Membresías** | Todas las membresías del cliente, la más nueva primero |
 | **Pagos** | El historial de pagos, con el total al pie y un filtro por medio de pago |
+| **Rutina** | La rutina activa y las anteriores, y su progreso (ver [Rutinas](#rutinas)) |
 
 Arriba a la derecha están los botones de la ficha:
 
@@ -649,6 +651,47 @@ Cuando la venta se hace a un socio al día (en estado **Entrenando**), se le des
 
 En **Kiosco → Categorías** se crean los botones para filtrar productos en la pantalla de venta. El **orden** define cuáles aparecen primero. Si borrás una categoría, sus productos quedan sin categoría; no se borran.
 
+## Rutinas
+
+Los profes arman **plantillas** (rutinas modelo, como "Principiante 3 días") y se las **asignan** a cada socio, que recibe una copia para ajustar sin tocar la plantilla. El socio ve su rutina en el celular, en la pantalla **Rutina** del portal. Todo está en el menú **Rutinas**.
+
+### Cargar ejercicios
+
+En **Rutinas → Ejercicios** está el catálogo: viene con unos cuarenta ejercicios comunes, sin fotos ni videos. Para sumar uno, tocá **Crear ejercicio**: nombre y grupo muscular son obligatorios; las indicaciones, la foto y el video son opcionales.
+
+- **Foto:** se achica sola al subirla, así no pesa.
+- **Video:** pegá el enlace de YouTube (sirve cualquier forma: el de compartir, el de Shorts o el de la barra del navegador). Los videos no se suben al sistema.
+- **Dar de baja:** un ejercicio dado de baja no se ofrece en las rutinas nuevas, pero las que ya lo tienen lo siguen mostrando. Con el filtro de bajas lo podés restaurar.
+
+### Armar una plantilla
+
+1. En **Rutinas → Rutinas y plantillas**, tocá **Nueva plantilla**.
+2. Poné el nombre y, si querés, el objetivo y unas notas (entrada en calor, frecuencia).
+3. Cada **día** tiene un nombre libre ("Día A · Piernas"). Con **Agregar día** sumás otro; con el ícono de copiar, duplicás uno parecido.
+4. En cada día, **Agregar ejercicio**: elegí el ejercicio (podés escribir para buscarlo) y completá lo que haga falta: series, repeticiones o tiempo ("10-12", "30 s"), descanso, carga y una nota.
+5. Los días y los ejercicios se reordenan arrastrándolos. Tocá **Crear**.
+
+Desde el listado, **Duplicar** hace otra plantilla igual para armar una parecida.
+
+### Asignar una rutina a un socio
+
+- **Desde la plantilla:** en el listado, **Asignar** y elegí el socio (buscá por apellido, nombre o DNI). Se abre la copia para ajustarla.
+- **Desde la ficha del socio:** pestaña **Rutina → Asignar rutina**. Elegí una plantilla, o dejala en blanco para armarla de cero.
+
+Un socio tiene **una sola rutina activa**: al asignarle otra, la anterior pasa a su historial con la fecha de hoy. **Finalizar** la pasa al historial sin darle otra.
+
+### Ver y ajustar la rutina de un socio
+
+En la pestaña **Rutina** de la ficha, **Ver** muestra la rutina completa y **Editar** abre el editor. Las rutinas de todos los socios también están en **Rutinas y plantillas → De socios**.
+
+### Progreso
+
+En el portal, el socio abre **Rutina** y aparece el día que le toca (el siguiente al último que hizo). En cada ejercicio puede anotar la **carga de hoy** en kg (ve la de la última vez) y al terminar toca **Marcar día como hecho**.
+
+En la ficha, **Rutina → Progreso** muestra cuántos días hizo en los últimos 30 y, por cada ejercicio, una línea con la evolución de sus cargas, la primera, la última y la diferencia.
+
+El socio ve lo suyo en su portal, en **Rutina → Mi progreso**: por cada ejercicio, el último peso, cuánto cambió y, al tocarlo, todas sus cargas con la fecha y su mejor marca. Junta todas sus rutinas, también las que ya terminaron.
+
 ## Anuncios
 
 Están en **Admin del sitio → Anuncios**. Un anuncio se muestra en dos lugares: en el inicio del portal de cada socio y en el botón **Novedades** del sitio público.
@@ -753,6 +796,7 @@ Queda un ícono en el celular que abre el portal a pantalla completa.
 | --- | --- |
 | **Inicio** | El termómetro de ocupación, los anuncios vigentes, su membresía (estado, créditos o "Pase libre", plan, vencimiento y días que faltan) y la tarjeta **Mi año** con sus ingresos del año |
 | **Mi año** | Sus ingresos del año, un calendario de los doce meses con los días en que vino, su mejor mes, su día favorito, su horario habitual y su racha más larga de semanas seguidas. Con **Compartir mi año** arma una imagen para historias de Instagram o WhatsApp |
+| **Rutina** | Su rutina activa, día por día, con fotos y videos; ahí anota sus cargas y marca el día como hecho. En **Mi progreso** ve cómo evolucionaron |
 | **Escanear QR** | La cámara para registrar el ingreso |
 | **Historial** | Sus últimos pagos y sus últimas asistencias |
 | **Mi cuenta** | Sus datos (no los puede cambiar), el cambio de contraseña y el botón para salir |
@@ -855,6 +899,8 @@ Las cuentas del personal se manejan desde **Admin del sitio → Personal**, que 
 | Crear, cambiar o dar de baja planes | No | Sí |
 | Anuncios | Sí | Sí |
 | Secciones de la página pública (Portada, Comunidad, Horarios, Opiniones) | No | Sí |
+| Rutinas, plantillas y ejercicios | Sí | Sí |
+| Dar de baja rutinas y plantillas | No | Sí |
 | Personal y este manual | No | Sí |
 
 Lo que un profe no puede usar no le aparece en el menú, y si abre la dirección a mano ve "Prohibido".
@@ -869,7 +915,7 @@ Lo que un profe no puede usar no le aparece en el menú, y si abre la dirección
 | Destrabar a alguien del personal que perdió su celular | `php artisan staff:disable-two-factor su@email.com` |
 | Obligar al personal a usar verificación en dos pasos | Hoy es opcional. Para obligarla: `STAFF_TWO_FACTOR_REQUIRED=true` en el `.env` y `php artisan config:cache` |
 | Cambiar cómo se presenta el gimnasio en los avisos por WhatsApp | `GYM_NAME=...` en el `.env` y `php artisan config:cache`. Los textos están en `config/gym.php` (`whatsapp`) |
-| Borrar los clientes, anuncios y productos de ejemplo | `php artisan demo:remove` |
+| Borrar los clientes, rutinas, anuncios y productos de ejemplo | `php artisan demo:remove` |
 | Correr a mano el cierre de meses | `php artisan memberships:update-completed-cycles` |
 | Correr a mano la red de seguridad de renovaciones | `php artisan memberships:renew-credits` |
 | Comprobar que las tareas automáticas están programadas | `php artisan schedule:list` |

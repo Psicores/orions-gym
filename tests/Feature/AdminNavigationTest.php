@@ -9,7 +9,9 @@ use App\Filament\Pages\SiteReviews;
 use App\Filament\Pages\SiteSchedule;
 use App\Filament\Resources\Announcements\AnnouncementResource;
 use App\Filament\Resources\Clients\ClientResource;
+use App\Filament\Resources\Exercises\ExerciseResource;
 use App\Filament\Resources\Plans\PlanResource;
+use App\Filament\Resources\Routines\RoutineResource;
 use App\Models\User;
 use Filament\Pages\Dashboard;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -34,6 +36,9 @@ class AdminNavigationTest extends TestCase
             ->assertSeeInOrder([
                 Dashboard::getUrl(),
                 ClientResource::getUrl('index'),
+                'Kiosco',
+                RoutineResource::getUrl('index'),
+                ExerciseResource::getUrl('index'),
                 'Admin del sitio',
                 PlanResource::getUrl('index'),
                 AnnouncementResource::getUrl('index'),

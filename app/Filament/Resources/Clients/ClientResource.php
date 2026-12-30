@@ -8,6 +8,7 @@ use App\Filament\Resources\Clients\Actions\RegisterPaymentAction;
 use App\Filament\Resources\Clients\Pages\EditClient;
 use App\Filament\Resources\Clients\Pages\ListClients;
 use App\Filament\Resources\Clients\Pages\ViewClient;
+use App\Filament\Resources\Clients\RelationManagers\ClientRoutinesRelationManager;
 use App\Filament\Resources\Clients\RelationManagers\MembershipsRelationManager;
 use App\Filament\Resources\Clients\RelationManagers\PaymentsRelationManager;
 use App\Models\Client;
@@ -942,6 +943,8 @@ class ClientResource extends Resource
             MembershipsRelationManager::class,
             // Historial de pagos del cliente (solo lectura).
             PaymentsRelationManager::class,
+            // Rutina activa, las anteriores y el progreso.
+            ClientRoutinesRelationManager::class,
         ];
     }
 
