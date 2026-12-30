@@ -275,6 +275,8 @@ Tres comandos corren solos todas las madrugadas (hora argentina):
 | 01:00 | `memberships:update-completed-cycles` | Pasa a **En pausa** las membresías **Entrenando** cuya fecha de vencimiento es anterior a hoy, y al cliente si ninguna otra membresía le permite entrar. No toca las que están en **Activo flex**. |
 | 01:05 | `memberships:renew-credits` | Inicia los meses pagados por adelantado: reinicia los créditos cuando termina el mes en curso. Además es la red de seguridad: inicia el mes nuevo en las membresías con el ciclo terminado que tienen un pago de cuota posterior a su vencimiento y quedaron sin renovar. |
 
+Además, `cron:signal` corre cada 5 minutos para el [aviso de fallas](#aviso-si-el-sitio-o-las-tareas-automáticas-fallan).
+
 Se pueden correr a mano y correrlos de más no cambia nada. Para que corran solos hay que activar
 el cron en el servidor (ver [Despliegue en Hostinger](#despliegue-en-hostinger)).
 
@@ -396,6 +398,30 @@ ninguna copia) y `APP_KEY` (no va en la copia; sin ella no se leen las observaci
 2. Importar el `.sql` de `db-dumps/` en la base, desde phpMyAdmin.
 3. Copiar `private/` y `public/` dentro de `storage/app/`.
 4. Verificar que el `.env` tenga la misma `APP_KEY` de cuando se hizo la copia.
+
+### Aviso si el sitio o las tareas automáticas fallan
+
+`https://<dominio>/up/full` responde 200 si andan la base, el disco y las tareas automáticas, y 503 si no. No
+muestra qué falló. La `/up` de Laravel solo dice si la aplicación arranca.
+
+El cron deja una señal cada 5 minutos (`cron:signal`) y a los 15 sin señal responde 503. La señal corre como un
+proceso aparte, igual que las tareas de la madrugada: también detecta un cron con el PHP equivocado
+(`proc_open` bloqueada). En desarrollo, sin cron, es normal que dé 503.
+
+**Activar el aviso** en [UptimeRobot](https://uptimerobot.com) (gratis, revisa cada 5 minutos):
+
+1. Crear una cuenta con el mail que tiene que recibir los avisos.
+2. **New monitor** → tipo **HTTP(s)** → URL `https://<dominio>/up/full`, cada 5 minutos, con aviso por mail.
+3. Comprobar que figura **Up**. Al cambiar de dominio, cambiar también esta dirección.
+
+**Si llega un aviso:**
+
+1. Abrir el sitio. Si no carga, revisar el hosting y la base en hPanel.
+2. Si carga, mirar `tail -n 50 storage/logs/laravel-AAAA-MM-DD.log`. "The Process class relies on proc_open" es el
+   PHP equivocado en el cron: tiene que ser el 8.4 (ver [Solo la primera vez](#solo-la-primera-vez)).
+3. Si no hay errores, revisar en hPanel que el cron exista y esté activo, y que quede espacio en disco.
+
+Es normal que avise durante `php artisan down`.
 
 ### Comandos útiles en el servidor
 

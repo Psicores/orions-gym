@@ -10,27 +10,26 @@ Es la lista única de Orions: todo se hace en este repo. El de la plantilla se s
 | Orden | ID | Tarea | Prioridad | Tamaño |
 | --- | --- | --- | --- | --- |
 | 1 | — | [Antes de abrir](#antes-de-abrir): probar los pagos y cargar los planes | P0 | S |
-| 2 | ORI-18 | Aviso si el servidor o el cron fallan | P2 | S |
-| 3 | ORI-15 | Vencimiento del certificado de salud | P2 | S |
-| 4 | ORI-16 | Aumento de precios en lote | P2 | S |
-| 5 | ORI-17 | Cumpleaños del día | P2 | S |
+| 2 | ORI-15 | Vencimiento del certificado de salud | P2 | S |
+| 3 | ORI-16 | Aumento de precios en lote | P2 | S |
+| 4 | ORI-17 | Cumpleaños del día | P2 | S |
 | — | ORI-06, ORI-07 y ORI-09 | [Ideas](#ideas-ori-06-ori-07-y-ori-09) sin definir | — | — |
 
 Tamaño: **S**, uno o dos archivos; **M**, modelo, pantalla y tests; **L**, varias pantallas o reglas de la
 membresía. El primero va antes de arrancar con socios reales, en enero de 2027. El resto no depende
 entre sí: el orden es una sugerencia.
 
-**Ya están en `master` y en el servidor:** ORI-01, ORI-02, ORI-03, ORI-04, ORI-10, ORI-11, ORI-12, ORI-13
-y ORI-14 ([detalle](#hechas)).
+**Ya están en `master` y en el servidor:** ORI-01, ORI-02, ORI-03, ORI-04, ORI-05, ORI-10, ORI-11, ORI-12,
+ORI-13 y ORI-14 ([detalle](#hechas)).
 
-**Terminada, sin publicar:** ORI-05, en la rama local `feature/tablero-del-dueno`. No tiene migraciones.
+**Terminada, sin publicar:** ORI-18, en la rama local `feature/aviso-de-caidas`. No tiene migraciones.
 
 ORI-08, reservas con cupo, se descartó: el gimnasio no tiene clases para
 reservar.
 
 ## Cómo traer el código de la plantilla
 
-Las cuatro tareas que tienen **Receta** ya están programadas en `gym-plantilla`. Los repos no comparten
+Las tareas que tienen **Receta** ya están programadas en `gym-plantilla`. Los repos no comparten
 historial, así que se copia a mano, siempre desde la misma versión:
 
 ```bash
@@ -52,7 +51,7 @@ git -C ~/Documentos/gym-plantilla archive cb92bd3 | tar -x -C ~/plantilla-cb92bd
 - **Tests:** los que figuran en una receta se copian y se commitean.
 - **Estilos:** si cambian, `npm run build` y commitear `public/build`.
 
-Todas menos ORI-18 se ensayaron juntas sobre una copia de Orions: la suite pasó de 415 a 521 tests,
+Se ensayaron juntas sobre una copia de Orions: la suite pasó de 415 a 521 tests,
 en verde.
 
 ## Retomar en otra computadora
@@ -63,7 +62,7 @@ composer install && npm install
 cp .env.example .env && php artisan key:generate   # completar base de datos y ADMIN_*
 php artisan migrate && php artisan db:seed
 php artisan storage:link
-php artisan test --compact              # 501 tests en verde el 30/12/2026
+php artisan test --compact              # 506 tests en verde el 30/12/2026
 ```
 
 Si ya hay una copia del repo, alcanza con `git pull`, `composer install` y `php artisan migrate`. Para usar
@@ -94,23 +93,6 @@ una base existente con observaciones de salud hace falta su misma `APP_KEY`: est
 **En el servidor**, usar siempre `/opt/alt/php84/usr/bin/php`. El `/usr/bin/php` tiene bloqueada `proc_open`,
 y con él fallan las tareas de la noche y las copias. Después de cada push: una copia de la base,
 `composer install --no-dev`, `artisan migrate --force`, `optimize:clear` y `optimize`.
-
-## ORI-18 · Aviso si el servidor o el cron fallan · P2
-
-**Problema.** Ya pasó: con el PHP equivocado, el cron arrancaba pero sus tareas fallaban, y nada lo avisaba.
-Sin ellas no se cierran los ciclos, no se recargan los créditos y no hay copias.
-
-**Propuesta.** Una dirección `/up/full` que responde 200 si andan la base, el disco y el cron, y 503 si no. Un
-servicio gratuito como UptimeRobot la mira cada cinco minutos y avisa por mail. La `/up` que ya existe solo
-dice si la aplicación arranca.
-
-**Cuidado:** el cron tiene que dejar una señal cada minuto y anotar además si `proc_open` está disponible. Una
-señal hecha con `Schedule::call()` anda aunque esté bloqueada, así que sola no detecta esta falla.
-
-**Receta** (`50b26d3`): `HealthCheckController` y la señal por minuto de `routes/console.php`. Esa señal no
-detecta que `proc_open` esté bloqueada: sumar ese control acá.
-
-**Aceptación:** con el cron detenido, o con `proc_open` bloqueada, responde 503. No muestra qué falló.
 
 ## ORI-15 · Vencimiento del certificado de salud · P2
 
@@ -273,6 +255,17 @@ pago.
 **Límites:** los pagos anteriores al 29/12/2026 no guardaron el vencimiento y no cuentan para altas ni renovación.
 "Planes más vendidos" usa el plan que la membresía tiene hoy.
 
+### ORI-18 · Aviso si el servidor o el cron fallan · P2
+
+**Hecho.** `/up/full` responde 200 si andan la base, el disco y el cron, y 503 si no, sin decir qué falló. El cron deja
+una señal cada 5 minutos con el comando `cron:signal`, que corre como proceso aparte: si `proc_open` está bloqueada,
+la señal no llega. A los 15 minutos sin señal responde 503.
+
+Cambios respecto de la plantilla: la señal va en un archivo y no en la caché, que está en la base y se borra con
+`optimize:clear`; y la ruta va sin sesión ni límite de consultas, porque las dos cosas usan la base y con ella caída
+daban 500.
+
 **Falta:**
 
 - [ ] Publicarlo: `git push` y `optimize` en el servidor.
+- [ ] Crear el monitor en UptimeRobot (pasos en el README).

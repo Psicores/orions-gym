@@ -958,6 +958,12 @@ Lo que un profe no puede usar no le aparece en el menú, y si abre la dirección
 
 Las tareas automáticas de la madrugada solo corren si el servidor tiene activado el cron que ejecuta `php artisan schedule:run`.
 
+### Aviso si el sistema falla
+
+La dirección `/up/full` del sitio dice si andan la base, el disco y las tareas automáticas. Un servicio externo y gratuito, como UptimeRobot, la revisa cada 5 minutos y manda un mail si algo falla. Hay que activarlo una sola vez: los pasos, y qué mirar cuando llega un aviso, están en el `README.md`.
+
+Sin las tareas automáticas no se cierran los meses, no se reinician los créditos y no se hacen las copias. Si llega un aviso, conviene resolverlo ese mismo día.
+
 ### Qué hay que resguardar
 
 - **La `APP_KEY` del `.env`.** Las observaciones de salud se guardan cifradas con esa clave. Si se pierde o se cambia, **no se pueden recuperar**. Guardala aparte, junto con los backups.

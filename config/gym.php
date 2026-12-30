@@ -90,6 +90,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Señal del cron
+    |--------------------------------------------------------------------------
+    |
+    | Archivo donde se anota cuándo corrió por última vez una tarea automática
+    | (ver App\Support\CronSignal). Lo mira /up/full para el monitoreo externo.
+    |
+    */
+
+    'cron_signal_path' => storage_path('app/cron-signal'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Avisos por WhatsApp
     |--------------------------------------------------------------------------
     |
