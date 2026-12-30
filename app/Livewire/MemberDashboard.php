@@ -5,6 +5,7 @@ namespace App\Livewire;
 use App\Enums\HealthCertificateStatusEnum;
 use App\Models\Announcement;
 use App\Models\Client;
+use App\Models\HolidayOpening;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
@@ -81,6 +82,7 @@ class MemberDashboard extends Component
      *   tarjeta que lleva a "Mi año").
      * - La vista recibe $reviewVisits: cuántas veces vino en total, si corresponde invitarlo a dejar su
      *   opinión (ver Client::shouldBeInvitedToReview()); si no, null.
+     * - La vista recibe $holidayOpenings: las próximas aperturas en feriado a las que está invitado.
      * - Nunca muestra datos de otro socio. No modifica nada.
      *
      * @return View La vista livewire.member-dashboard.
@@ -107,6 +109,8 @@ class MemberDashboard extends Component
             },
             // Anuncios vigentes que el socio todavía no cerró, del más nuevo al más viejo.
             'announcements' => Announcement::query()->active()->unreadBy($client)->latest()->latest('id')->get(),
+            // Aperturas en feriado a las que está invitado (el resto de los socios no se entera).
+            'holidayOpenings' => HolidayOpening::upcomingFor($client),
             // Ingresos del año en curso, para la tarjeta de "Mi año".
             'yearVisits' => $client->attendances()->whereBetween('fecha_hora', [today()->startOfYear(), today()->endOfYear()])->count(),
             // Invitación a opinar, después de varias visitas.

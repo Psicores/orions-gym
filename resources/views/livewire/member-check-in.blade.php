@@ -1,6 +1,6 @@
 {{--
-    Ingreso con la cámara (ver App\Livewire\MemberCheckIn). Recibe $client y $accessPoint (null si
-    el QR no sirve). El resultado ocupa toda la pantalla y se lee a dos metros: verde si entró al
+    Ingreso con la cámara (ver App\Livewire\MemberCheckIn). Recibe $client, $accessPoint (null si
+    el QR no sirve) y $holiday (hoy es feriado con apertura especial: no se registran ingresos). El resultado ocupa toda la pantalla y se lee a dos metros: verde si entró al
     día, ámbar si quedó debiendo créditos o si no pudo entrar (nunca rojo).
 --}}
 @php
@@ -15,6 +15,13 @@
             <x-heroicon-o-exclamation-triangle class="mx-auto size-16 text-oxido" />
             <p class="mt-5 font-display text-3xl uppercase">Este QR no está habilitado</p>
             <p class="mt-3 text-niebla">Avisá en recepción para que te registren el ingreso.</p>
+        </section>
+    @elseif ($holiday && in_array($resultado, [null, 'error'], true))
+        {{-- Feriado: no se registra a nadie. No es un error, así que va en tono neutro. --}}
+        <section role="status" class="my-auto rounded-3xl border border-carbon-700 bg-carbon-800 px-6 py-10 text-center">
+            <x-heroicon-o-calendar-days class="mx-auto size-16 text-salvia-light" />
+            <p class="mt-5 font-display text-3xl uppercase">Hoy no se registra</p>
+            <p class="mt-3 text-niebla">{{ \App\Models\HolidayOpening::NO_ATTENDANCE_MESSAGE }}</p>
         </section>
     @elseif ($resultado === null)
         {{-- Confirmación: abrir la página no registra nada. --}}

@@ -2,8 +2,9 @@
     Inicio del portal del socio (ver App\Livewire\MemberDashboard).
     Recibe $client, $membership (la membresía vigente con su plan, o null), $certificateNotice
     (aviso del certificado de salud, o null), $announcements (los anuncios vigentes que el socio
-    todavía no cerró), $yearVisits (ingresos del año, para la tarjeta que lleva a "Mi año") y
-    $reviewVisits (cuántas veces vino, si hay que invitarlo a opinar; si no, null).
+    todavía no cerró), $yearVisits (ingresos del año, para la tarjeta que lleva a "Mi año"),
+    $reviewVisits (cuántas veces vino, si hay que invitarlo a opinar; si no, null) y
+    $holidayOpenings (próximas aperturas en feriado a las que está invitado).
 --}}
 @php
     use App\Enums\MembershipStatusEnum;
@@ -64,6 +65,20 @@
             </span>
         </div>
     @endif
+
+    {{-- Feriados en que abre solo para invitados: lo ve nada más que quien está en la lista de ese día. --}}
+    @foreach ($holidayOpenings as $opening)
+        <section wire:key="apertura-{{ $opening->id }}" aria-label="Apertura en feriado" class="mt-5 flex gap-3 rounded-2xl border border-salvia/40 bg-salvia/15 px-4 py-3 text-sm text-niebla">
+            <x-heroicon-o-key class="size-6 shrink-0 text-salvia-light" />
+            <span class="flex-1">
+                <span class="block font-semibold">Abrimos el {{ $opening->dayLabel() }}, de {{ $opening->desde }} a {{ $opening->hasta }}</span>
+                <span class="block text-ceniza">Es feriado y abrimos solo para invitados: estás en la lista. Ese día no hace falta registrar el ingreso.</span>
+                @if (filled($opening->nota))
+                    <span class="mt-1 block">{{ $opening->nota }}</span>
+                @endif
+            </span>
+        </section>
+    @endforeach
 
     {{-- Anuncios del gimnasio: cada socio los puede cerrar y no le vuelven a aparecer. --}}
     @if ($announcements->isNotEmpty())

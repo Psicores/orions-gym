@@ -5,6 +5,7 @@ namespace App\Livewire;
 use App\Models\AccessPoint;
 use App\Models\Attendance;
 use App\Models\Client;
+use App\Models\HolidayOpening;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
@@ -159,7 +160,8 @@ class MemberCheckIn extends Component
      * - Hay un socio con sesión en el guard "client" (lo garantiza la ruta).
      *
      * Postcondiciones:
-     * - La vista recibe el socio y el punto de acceso (null si el código no sirve). No modifica nada.
+     * - La vista recibe el socio, el punto de acceso (null si el código no sirve) y si hoy es un
+     *   feriado con apertura especial, en que no se registran ingresos. No modifica nada.
      *
      * @return View La vista livewire.member-check-in.
      */
@@ -170,6 +172,8 @@ class MemberCheckIn extends Component
             'client' => Auth::guard('client')->user(),
             // Punto de acceso activo (null si el QR no sirve).
             'accessPoint' => AccessPoint::findActiveFromQr($this->token),
+            // Feriado: en vez del botón, avisa que hoy no se registra.
+            'holiday' => HolidayOpening::isToday(),
         ]);
     }
 }

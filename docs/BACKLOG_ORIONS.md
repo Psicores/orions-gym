@@ -10,24 +10,24 @@ Es la lista única de Orions: todo se hace en este repo. El de la plantilla se s
 | Orden | ID | Tarea | Prioridad | Tamaño |
 | --- | --- | --- | --- | --- |
 | 1 | — | [Antes de abrir](#antes-de-abrir): probar los pagos y cargar los planes | P0 | S |
-| 2 | ORI-17 | Cumpleaños del día | P2 | S |
 | — | ORI-06, ORI-07 y ORI-09 | [Ideas](#ideas-ori-06-ori-07-y-ori-09) sin definir | — | — |
 
 Tamaño: **S**, uno o dos archivos; **M**, modelo, pantalla y tests; **L**, varias pantallas o reglas de la
-membresía. El primero va antes de arrancar con socios reales, en enero de 2027. El resto no depende
-entre sí: el orden es una sugerencia.
+membresía. Lo de "Antes de abrir" va antes de arrancar con socios reales, en enero de 2027. No quedan tareas
+definidas: las ideas hay que bajarlas a tareas antes de hacerlas.
 
 **Ya están en `master` y en el servidor:** ORI-01, ORI-02, ORI-03, ORI-04, ORI-05, ORI-10, ORI-11, ORI-12,
-ORI-13, ORI-14, ORI-15 y ORI-18 ([detalle](#hechas)).
+ORI-13, ORI-14, ORI-15, ORI-16 y ORI-18 ([detalle](#hechas)).
 
-**Terminada, sin publicar:** ORI-16, en la rama local `feature/aumento-de-precios`. No tiene migraciones.
+**Terminadas, sin publicar:** ORI-17, en la rama local `feature/cumpleanos`, sin migraciones; y ORI-19, en
+`feature/apertura-feriados`, que sale de la anterior y tiene una migración.
 
 ORI-08, reservas con cupo, se descartó: el gimnasio no tiene clases para
 reservar.
 
 ## Cómo traer el código de la plantilla
 
-Las tareas que tienen **Receta** ya están programadas en `gym-plantilla`. Los repos no comparten
+Las recetas de esta lista ya se usaron todas. Queda el método, por si se trae algo más de `gym-plantilla`. Los repos no comparten
 historial, así que se copia a mano, siempre desde la misma versión:
 
 ```bash
@@ -60,7 +60,7 @@ composer install && npm install
 cp .env.example .env && php artisan key:generate   # completar base de datos y ADMIN_*
 php artisan migrate && php artisan db:seed
 php artisan storage:link
-php artisan test --compact              # 529 tests en verde el 30/12/2026
+php artisan test --compact              # 533 tests en verde el 30/12/2026
 ```
 
 Si ya hay una copia del repo, alcanza con `git pull`, `composer install` y `php artisan migrate`. Para usar
@@ -91,19 +91,6 @@ una base existente con observaciones de salud hace falta su misma `APP_KEY`: est
 **En el servidor**, usar siempre `/opt/alt/php84/usr/bin/php`. El `/usr/bin/php` tiene bloqueada `proc_open`,
 y con él fallan las tareas de la noche y las copias. Después de cada push: una copia de la base,
 `composer install --no-dev`, `artisan migrate --force`, `optimize:clear` y `optimize`.
-
-## ORI-17 · Cumpleaños del día · P2
-
-**Qué hace.** Lista en el Escritorio de quienes cumplen hoy, con un botón para saludarlos por WhatsApp, solo a
-quienes aceptaron novedades. Si no cumple nadie, no ocupa lugar.
-
-**Receta** (`3aac364`):
-
-- **Nuevos:** `TodayBirthdays`, `BirthdayGreetingAction` y `TodayBirthdaysTest`.
-- **Cambian:** `Client` (`birthdayToday()`, `canReceiveNewsByWhatsApp()` y `birthdayGreetingUrl()`),
-  `config/gym.php` (texto `birthday`) y el manual.
-
-**Aceptación:** los nacidos el 29/02 aparecen el 28/02 en los años no bisiestos.
 
 ## Ideas (ORI-06, ORI-07 y ORI-09)
 
@@ -251,6 +238,25 @@ aplica, con el actual y el nuevo antes de guardar. Se guarda lo que mostró la v
 cambió un precio mientras tanto, no guarda ninguno. La cuenta es en centavos y el redondeo nunca deja un precio igual o
 menor.
 
+### ORI-17 · Cumpleaños del día · P2
+
+**Hecho.** Al final del Escritorio, **Cumplen años hoy** lista a los socios que cumplen, sin los Inactivos ni los dados
+de baja, con **Saludar** por WhatsApp para quienes aceptaron novedades. Si no cumple nadie, no aparece. Los nacidos el
+29/02 figuran el 28/02 si el año no es bisiesto.
+
 **Falta:**
 
 - [ ] Publicarlo: `git push` y `optimize` en el servidor.
+
+### ORI-19 · Aperturas en feriado para invitados · P1
+
+**Hecho.** El dueño arma una lista fija de invitados y, por cada feriado que abre, carga fecha, horario y nota; la lista
+viene marcada y se ajusta para ese día. Cada invitado lo ve en su portal y se le avisa por WhatsApp con un botón, de a
+uno. Ese día el QR no registra a nadie. Si cambia la fecha, el horario o la nota, hay que volver a avisar.
+
+Decisiones de Fran: lista blanca (nadie entra solo), sin confirmar asistencia, sin mostrar quién abre y sin registrar
+ingresos.
+
+**Falta:**
+
+- [ ] Publicarlo: `git push`, `migrate --force` y `optimize` en el servidor.

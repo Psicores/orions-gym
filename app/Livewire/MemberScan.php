@@ -4,6 +4,7 @@ namespace App\Livewire;
 
 use App\Models\AccessPoint;
 use App\Models\Client;
+use App\Models\HolidayOpening;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use InvalidArgumentException;
@@ -21,7 +22,7 @@ use Livewire\Component;
 #[Title('Escanear QR')]
 class MemberScan extends Component
 {
-    // Resultado del último escaneo: null (todavía nada), "ok", "repetido" o "error".
+    // Resultado del último escaneo: null (todavía nada), "ok", "repetido", "feriado" o "error".
     public ?string $resultado = null;
 
     // Texto que se le muestra al socio con el resultado.
@@ -40,6 +41,7 @@ class MemberScan extends Component
      * Postcondiciones:
      * - Si $qrString no es el QR de un punto de acceso activo (ver AccessPoint::findActiveFromQr(),
      *   que acepta la dirección nueva o el código de los QR viejos): resultado "error", no guarda nada.
+     * - Si hoy es un feriado con apertura especial: resultado "feriado", no guarda nada.
      * - Si el socio no tiene membresía vigente o está En pausa: resultado "error" con el motivo
      *   ("Cuota vencida. Pasá por recepción." si está en pausa), no guarda nada.
      * - Si está Entrenando o Activo flex: guarda la asistencia y le descuenta un crédito, aunque
@@ -62,6 +64,15 @@ class MemberScan extends Component
         if ($accessPoint === null) {
             // Rechaza sin tocar la base.
             $this->rechazar('Ese código no es un QR de ingreso del gimnasio. Escaneá el del mostrador.');
+
+            return;
+        }
+
+        // Feriado con apertura especial: hoy no se registra a nadie.
+        if (HolidayOpening::isToday()) {
+            // Informa, sin tono de error.
+            $this->resultado = 'feriado';
+            $this->mensaje = HolidayOpening::NO_ATTENDANCE_MESSAGE;
 
             return;
         }
