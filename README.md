@@ -193,7 +193,8 @@ dato inventado.
   Compartir → Insertar un mapa → Copiar HTML, y pegar el código entero.
 - **Comunidad:** rótulo, título, texto, video con su imagen fija y la frase que va encima, y hasta dos
   fotos con su descripción.
-- **Opiniones:** hasta 20 reseñas de socios con nombre, estrellas y texto.
+- **Opiniones:** hasta 20, con nombre, estrellas y texto. Las escriben los socios desde su portal y un
+  administrador decide cuáles se publican; también se pueden cargar a mano.
 
 Los videos son MP4 de hasta 12 MB (conviene comprimirlos a 1280 px de ancho y sin sonido) y las
 imágenes JPG, PNG o WebP, que se achican antes de subir. Se guardan en el disco público, así que
@@ -232,6 +233,8 @@ completa, directo en el portal.
   la tarjeta **Mi año** con los ingresos del año.
 - **Rutina** (`/mi-perfil/rutina`). El día que le toca, con fotos y videos. Anota la carga de cada ejercicio y
   marca el día como hecho. En **Mi progreso** ve cómo evolucionó cada carga y su mejor marca.
+- **Tu opinión** (`/mi-perfil/opinion`). Desde Mi cuenta, califica al gimnasio de 1 a 5 y cuenta su
+  experiencia. Después de 8 visitas, Inicio lo invita una sola vez.
 - **Mi año** (`/mi-perfil/mi-anio`). Ingresos del año, calendario de los doce meses (un
   cuadradito por día), mejor mes, día favorito, horario habitual y racha más larga de semanas
   seguidas. Se calcula al momento con los ingresos del QR, así que se llena solo. **Compartir mi
@@ -487,6 +490,7 @@ una cuenta de usuario aparte por cliente.
 - `membership_freezes`: cada vez que se congeló una membresía, con las fechas, el motivo y quién.
 - `exercises`, `routines`, `routine_days` y `routine_lines`: catálogo, y rutinas (plantillas y las de cada socio).
 - `routine_sessions` y `routine_session_entries`: días que el socio marcó como hechos, y sus cargas.
+- `member_reviews`: la opinión de cada socio, su estado y quién la revisó.
 - `payments`: cobros de una membresía, con el usuario que los registró.
 - `attendances`: ingresos al gimnasio, con el cliente, la membresía usada y la fecha y hora.
 - `announcements`: anuncios, y `announcement_client`: qué socio cerró cuál.

@@ -49,6 +49,21 @@ class MemberDashboard extends Component
     }
 
     /**
+     * Cierra la invitación a dejar una opinión: no le aparece más (ver Client::dismissReviewInvite()).
+     *
+     * Precondiciones:
+     * - Hay un socio con sesión en el guard "client" (lo garantiza la ruta).
+     */
+    public function dismissReviewInvite(): void
+    {
+        /** @var Client $client Socio con la sesión iniciada. */
+        $client = Auth::guard('client')->user();
+
+        // Anota que no quiere que insista.
+        $client->dismissReviewInvite();
+    }
+
+    /**
      * Arma la pantalla con los datos del socio que tiene la sesión iniciada.
      *
      * Precondiciones:
@@ -61,6 +76,8 @@ class MemberDashboard extends Component
      *   socio todavía no cerró.
      * - La vista recibe $yearVisits: cuántos ingresos registró el socio en el año en curso (para la
      *   tarjeta que lleva a "Mi año").
+     * - La vista recibe $reviewVisits: cuántas veces vino en total, si corresponde invitarlo a dejar su
+     *   opinión (ver Client::shouldBeInvitedToReview()); si no, null.
      * - Nunca muestra datos de otro socio. No modifica nada.
      *
      * @return View La vista livewire.member-dashboard.
@@ -80,6 +97,8 @@ class MemberDashboard extends Component
             'announcements' => Announcement::query()->active()->unreadBy($client)->latest()->latest('id')->get(),
             // Ingresos del año en curso, para la tarjeta de "Mi año".
             'yearVisits' => $client->attendances()->whereBetween('fecha_hora', [today()->startOfYear(), today()->endOfYear()])->count(),
+            // Invitación a opinar, después de varias visitas.
+            'reviewVisits' => $client->shouldBeInvitedToReview() ? $client->attendances()->count() : null,
         ]);
     }
 }

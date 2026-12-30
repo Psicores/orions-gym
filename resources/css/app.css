@@ -35,3 +35,85 @@
 [x-cloak] {
     display: none !important;
 }
+
+/*
+ * Estrellas para calificar de 1 a 5 (pantalla "Tu opinión" del portal): un <input type="range"> de 0 a 5
+ * dibujado como estrellas, así anda con el dedo, el teclado y el lector de pantalla. --value la pone
+ * Alpine. La zona del 0 queda a la izquierda de la primera estrella: el marco la recorta, así no se toca
+ * sin querer y el foco se ve alrededor de las cinco estrellas.
+ */
+.estrellas-marco {
+    width: fit-content;
+    overflow: clip;
+    border-radius: 0.75rem;
+
+    &:has(:focus-visible) {
+        outline: 2px solid var(--color-salvia-light);
+        outline-offset: 4px;
+    }
+}
+
+.estrellas {
+    --size: clamp(2.5rem, 13vw, 3rem);
+    --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z'/%3E%3C/svg%3E");
+    --fill: linear-gradient(
+        to right,
+        var(--color-oxido) calc((1 + var(--value, 0)) * var(--size)),
+        var(--color-estrella-vacia, #59605d) 0
+    );
+    --stars: var(--icon) var(--size) 0 / var(--size) var(--size) repeat-x;
+    display: block;
+    width: calc(6 * var(--size));
+    height: var(--size);
+    margin: 0 0 0 calc(-1 * var(--size));
+    appearance: none;
+    background: transparent;
+    cursor: pointer;
+    /* El foco lo muestra el marco. */
+    outline: none;
+
+    &::-webkit-slider-runnable-track {
+        height: 100%;
+        background: var(--fill);
+        mask: var(--stars);
+        clip-path: inset(0 0 0 var(--size));
+    }
+
+    &::-moz-range-track {
+        height: 100%;
+        background: var(--fill);
+        mask: var(--stars);
+        clip-path: inset(0 0 0 var(--size));
+    }
+
+    /* Un paso de ancho e invisible: tocar una estrella elige justo esa. */
+    &::-webkit-slider-thumb {
+        appearance: none;
+        width: var(--size);
+        height: 100%;
+        border: 0;
+        background: transparent;
+    }
+
+    &::-moz-range-thumb {
+        width: var(--size);
+        height: 100%;
+        border: 0;
+        background: transparent;
+    }
+
+    /* Alto contraste del sistema: colores propios, porque el fondo se perdería. */
+    @media (forced-colors: active) {
+        --color-oxido: Highlight;
+        --color-estrella-vacia: GrayText;
+        forced-color-adjust: none;
+
+        &::-webkit-slider-runnable-track {
+            forced-color-adjust: none;
+        }
+
+        &::-moz-range-track {
+            forced-color-adjust: none;
+        }
+    }
+}

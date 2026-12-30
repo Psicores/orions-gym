@@ -763,7 +763,17 @@ Rótulo, título y texto; un video con su imagen fija y la frase que aparece enc
 
 ### Opiniones
 
-Tocá **Agregar opinión** y cargá el nombre, las estrellas (de 1 a 5) y el texto. Se muestran en el orden de la lista; arrastralas para cambiarlo.
+**Las que escriben los socios.** Cada socio puede dejar una opinión desde su portal, en **Mi cuenta → Dejar mi opinión**. Después de 8 visitas, además, el **Inicio** del portal lo invita con una tarjeta; si la cierra, no vuelve a aparecer.
+
+1. Cuando hay opiniones nuevas, **Opiniones** muestra la cantidad en el menú y las lista en **Para revisar**.
+2. Tocá **Publicar** para que salga en el sitio, firmada con el nombre y la inicial del apellido ("Lucía F."), o **No publicar** para dejarla solo en el panel.
+3. Podés cambiar de idea: más abajo están las publicadas (**Sacar del sitio**) y las no publicadas (**Publicar**).
+
+No se puede editar lo que escribió un socio. Si él la cambia, deja de verse en el sitio y vuelve a **Para revisar**. Si lo das de baja, su opinión no se muestra más.
+
+**Las cargadas a mano.** Tocá **Agregar opinión** y cargá el nombre, las estrellas (de 1 a 5) y el texto. Se muestran en el orden de la lista; arrastralas para cambiarlo.
+
+El sitio muestra hasta 20: primero las de los socios, de la última publicada a la primera, y después las cargadas a mano.
 
 ### Videos e imágenes
 
@@ -800,6 +810,7 @@ Queda un ícono en el celular que abre el portal a pantalla completa.
 | **Escanear QR** | La cámara para registrar el ingreso |
 | **Historial** | Sus últimos pagos y sus últimas asistencias |
 | **Mi cuenta** | Sus datos (no los puede cambiar), el cambio de contraseña y el botón para salir |
+| **Tu opinión** | Desde Mi cuenta: califica al gimnasio de 1 a 5 y cuenta su experiencia. La puede cambiar o borrar (ver [Opiniones](#opiniones)) |
 
 El **termómetro de ocupación** dice "Tranqui", "Movido" o "A pleno" según cuánta gente ingresó en los últimos 90 minutos: hasta 15, hasta 25 o más. No muestra el número y se actualiza cada 5 minutos.
 
@@ -898,7 +909,7 @@ Las cuentas del personal se manejan desde **Admin del sitio → Personal**, que 
 | Ver los planes y sus precios | Sí | Sí |
 | Crear, cambiar o dar de baja planes | No | Sí |
 | Anuncios | Sí | Sí |
-| Secciones de la página pública (Portada, Comunidad, Horarios, Opiniones) | No | Sí |
+| Secciones de la página pública (Portada, Comunidad, Horarios, Opiniones) y publicar opiniones de socios | No | Sí |
 | Rutinas, plantillas y ejercicios | Sí | Sí |
 | Dar de baja rutinas y plantillas | No | Sí |
 | Personal y este manual | No | Sí |

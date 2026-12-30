@@ -1,8 +1,9 @@
 {{--
     Inicio del portal del socio (ver App\Livewire\MemberDashboard).
     Recibe $client, $membership (la membresía vigente con su plan, o null), $announcements
-    (los anuncios vigentes que el socio todavía no cerró) y $yearVisits (ingresos del año, para la
-    tarjeta que lleva a "Mi año").
+    (los anuncios vigentes que el socio todavía no cerró), $yearVisits (ingresos del año, para la
+    tarjeta que lleva a "Mi año") y $reviewVisits (cuántas veces vino, si hay que invitarlo a opinar;
+    si no, null).
 --}}
 @php
     use App\Enums\MembershipStatusEnum;
@@ -148,6 +149,35 @@
                 Sin membresía vigente
             </p>
             <p class="mt-5 text-niebla/90">Pasá por recepción para elegir tu plan y empezar a entrenar.</p>
+        </section>
+    @endif
+
+    {{-- Invitación a opinar, después de varias visitas. Si la cierra, no vuelve. Tocar una estrella abre la pantalla con esa nota puesta. --}}
+    @if ($reviewVisits)
+        <section aria-labelledby="titulo-invitacion" class="relative mt-5 rounded-2xl border border-carbon-700 bg-carbon-800 p-4">
+            <button
+                type="button"
+                wire:click="dismissReviewInvite"
+                wire:loading.attr="disabled"
+                aria-label="Cerrar y no volver a preguntar"
+                class="absolute top-1 right-1 flex size-11 cursor-pointer items-center justify-center rounded-full text-ceniza transition hover:text-niebla focus-visible:outline-2 focus-visible:outline-salvia-light"
+            >
+                <x-heroicon-o-x-mark class="size-5" />
+            </button>
+            <h2 id="titulo-invitacion" class="pr-10 font-semibold">¿Cómo la estás pasando?</h2>
+            <p class="mt-0.5 pr-10 text-sm text-ceniza">Ya viniste {{ $reviewVisits }} veces. Contanos tu experiencia.</p>
+            <div class="mt-2 -ml-2 flex">
+                @foreach (range(1, 5) as $estrella)
+                    <a
+                        href="{{ route('member.review', ['estrellas' => $estrella]) }}"
+                        wire:navigate
+                        aria-label="Calificar con {{ $estrella }} de 5 estrellas"
+                        class="flex size-12 items-center justify-center rounded-full text-oxido transition hover:text-oxido-light focus-visible:outline-2 focus-visible:outline-salvia-light"
+                    >
+                        <x-heroicon-o-star class="size-8" />
+                    </a>
+                @endforeach
+            </div>
         </section>
     @endif
 

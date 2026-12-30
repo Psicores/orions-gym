@@ -25,7 +25,7 @@ class SiteReviewsTest extends TestCase
     {
         $this->get(SiteReviews::getUrl())
             ->assertOk()
-            ->assertSee('Opiniones de socios')
+            ->assertSee('Cargadas a mano')
             ->assertSee('Agregar opinión')
             ->assertDontSee('Próximamente');
     }
