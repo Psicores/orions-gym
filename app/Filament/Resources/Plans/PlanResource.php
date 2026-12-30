@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Plans;
 
 use App\Enums\SiteSectionEnum;
+use App\Filament\Resources\Plans\Actions\IncreasePricesBulkAction;
 use App\Filament\Resources\Plans\Pages\ManagePlans;
 use App\Models\Plan;
 use BackedEnum;
@@ -222,6 +223,8 @@ class PlanResource extends Resource
             ->toolbarActions([
                 // Agrupa las acciones masivas en un solo menú.
                 BulkActionGroup::make([
+                    // Aumenta los precios de los planes seleccionados, con vista previa (solo administradores).
+                    IncreasePricesBulkAction::make(),
                     // Da de baja (baja lógica) a los planes seleccionados.
                     DeleteBulkAction::make(),
                     // Restaura los planes seleccionados que estaban dados de baja.

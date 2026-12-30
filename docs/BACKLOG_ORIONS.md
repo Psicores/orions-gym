@@ -10,8 +10,7 @@ Es la lista única de Orions: todo se hace en este repo. El de la plantilla se s
 | Orden | ID | Tarea | Prioridad | Tamaño |
 | --- | --- | --- | --- | --- |
 | 1 | — | [Antes de abrir](#antes-de-abrir): probar los pagos y cargar los planes | P0 | S |
-| 2 | ORI-16 | Aumento de precios en lote | P2 | S |
-| 3 | ORI-17 | Cumpleaños del día | P2 | S |
+| 2 | ORI-17 | Cumpleaños del día | P2 | S |
 | — | ORI-06, ORI-07 y ORI-09 | [Ideas](#ideas-ori-06-ori-07-y-ori-09) sin definir | — | — |
 
 Tamaño: **S**, uno o dos archivos; **M**, modelo, pantalla y tests; **L**, varias pantallas o reglas de la
@@ -19,10 +18,9 @@ membresía. El primero va antes de arrancar con socios reales, en enero de 2027.
 entre sí: el orden es una sugerencia.
 
 **Ya están en `master` y en el servidor:** ORI-01, ORI-02, ORI-03, ORI-04, ORI-05, ORI-10, ORI-11, ORI-12,
-ORI-13, ORI-14 y ORI-18 ([detalle](#hechas)).
+ORI-13, ORI-14, ORI-15 y ORI-18 ([detalle](#hechas)).
 
-**Terminada, sin publicar:** ORI-15, en la rama local `feature/vencimiento-certificado`. Al publicarla hay que
-correr la migración en el servidor.
+**Terminada, sin publicar:** ORI-16, en la rama local `feature/aumento-de-precios`. No tiene migraciones.
 
 ORI-08, reservas con cupo, se descartó: el gimnasio no tiene clases para
 reservar.
@@ -62,7 +60,7 @@ composer install && npm install
 cp .env.example .env && php artisan key:generate   # completar base de datos y ADMIN_*
 php artisan migrate && php artisan db:seed
 php artisan storage:link
-php artisan test --compact              # 516 tests en verde el 30/12/2026
+php artisan test --compact              # 529 tests en verde el 30/12/2026
 ```
 
 Si ya hay una copia del repo, alcanza con `git pull`, `composer install` y `php artisan migrate`. Para usar
@@ -93,22 +91,6 @@ una base existente con observaciones de salud hace falta su misma `APP_KEY`: est
 **En el servidor**, usar siempre `/opt/alt/php84/usr/bin/php`. El `/usr/bin/php` tiene bloqueada `proc_open`,
 y con él fallan las tareas de la noche y las copias. Después de cada push: una copia de la base,
 `composer install --no-dev`, `artisan migrate --force`, `optimize:clear` y `optimize`.
-
-## ORI-16 · Aumento de precios en lote · P2
-
-**Qué hace.** En Planes, el administrador elige varios, pone un porcentaje y un redondeo, y ve el precio
-actual y el nuevo antes de confirmar.
-
-**Cuidados:** calcular en centavos enteros, y no dejar por el redondeo un precio igual o menor al actual. Un
-plan sin precio en efectivo sigue sin tenerlo.
-
-**Receta** (`3e24196`, con el arreglo para celular de `a2f0f66`):
-
-- **Nuevos:** `PriceIncrease` (`app/Services/Pricing/`), `PriceTargetEnum`, `IncreasePricesBulkAction`,
-  `price-increase-preview.blade.php` y `PriceIncreaseTest`.
-- **Cambian:** `PlanResource`, `PlanPolicy` (`increasePrices`) y el manual.
-
-**Aceptación:** se guarda exactamente lo que mostró la vista previa, todo o nada. Los pagos ya registrados no cambian.
 
 ## ORI-17 · Cumpleaños del día · P2
 
@@ -262,6 +244,13 @@ daban 500.
 certificado, sin fecha, vigente, por vencer, vencido) y aviso en ámbar en el portal desde 30 días antes. No bloquea el
 ingreso. El día del vencimiento todavía vale, y los certificados ya cargados quedan "sin fecha".
 
+### ORI-16 · Aumento de precios en lote · P2
+
+**Hecho.** En Planes, el administrador marca varios y elige **Aumentar precios**: porcentaje, redondeo y a qué precios se
+aplica, con el actual y el nuevo antes de guardar. Se guarda lo que mostró la vista previa, todo o nada: si alguien
+cambió un precio mientras tanto, no guarda ninguno. La cuenta es en centavos y el redondeo nunca deja un precio igual o
+menor.
+
 **Falta:**
 
-- [ ] Publicarlo: `git push`, copia de la base, `migrate --force` y `optimize` en el servidor.
+- [ ] Publicarlo: `git push` y `optimize` en el servidor.
