@@ -146,6 +146,8 @@ class Client extends Authenticatable
             'acepta_avisos_whatsapp_at' => 'datetime',
             'acepta_novedades' => 'boolean',
             'acepta_novedades_at' => 'datetime',
+            // Está en la lista fija de invitados a las aperturas en feriado.
+            'invitado_feriados' => 'boolean',
             // Desde dónde se registró el último cambio de esos permisos.
             'consentimiento_origen' => ConsentOriginEnum::class,
             // El estado se maneja como el enum ClientStatusEnum en lugar de texto suelto.
@@ -511,17 +513,39 @@ class Client extends Authenticatable
      */
     public function birthdayGreetingUrl(): ?string
     {
+        // Solo lleva el nombre del socio y el del gimnasio.
+        return $this->newsWhatsAppUrl('birthday');
+    }
+
+    /**
+     * Enlace que abre WhatsApp con un mensaje de novedades ya escrito para este socio.
+     *
+     * Precondiciones:
+     * - $text es una clave de config('gym.whatsapp') cuyo tema entra en el permiso de novedades.
+     *
+     * Postcondiciones:
+     * - Si se le puede escribir (canReceiveNewsByWhatsApp()), devuelve el enlace wa.me con el texto y
+     *   sus reemplazos hechos; si no, null. No modifica nada.
+     *
+     * @param  string  $text  Clave del texto.
+     * @param  array<string, string>  $replacements  Reemplazos propios del texto (":clave" => valor).
+     * @return string|null El enlace, o null si no se le puede escribir.
+     */
+    public function newsWhatsAppUrl(string $text, array $replacements = []): ?string
+    {
         // Sin permiso o sin un celular válido no hay enlace.
         if (! $this->canReceiveNewsByWhatsApp()) {
             return null;
         }
 
-        // Saludo con el nombre del socio y el del gimnasio.
-        return $this->whatsAppUrl(strtr((string) config('gym.whatsapp.birthday'), [
+        // Texto con los reemplazos comunes y los propios.
+        return $this->whatsAppUrl(strtr((string) config("gym.whatsapp.{$text}"), [
             // Nombre de pila del socio.
             ':nombre' => $this->nombre,
             // Cómo se presenta el gimnasio.
             ':gimnasio' => (string) config('gym.name'),
+            // Los de cada mensaje.
+            ...$replacements,
         ]));
     }
 
@@ -943,16 +967,23 @@ class Client extends Authenticatable
      * - La asistencia y el descuento se guardan juntos: si uno falla, no queda ninguno.
      * - Si la membresía está congelada pero su fecha de vuelta ya llegó (la madrugada no corrió), la
      *   reanuda y lo deja entrar: ver Membership::unfreeze().
+     * - En un feriado con apertura especial (ver HolidayOpening) no registra a nadie, invitado o no.
      * - Si alguna precondición no se cumple, lanza la excepción y no guarda nada.
      * - Para saber si el ingreso es nuevo o repetido: $attendance->wasRecentlyCreated.
      *
      * @param  AccessPoint|null  $accessPoint  Punto por el que entra (null si no se sabe).
      * @return Attendance La asistencia registrada (o la reciente, si era un ingreso repetido).
      *
-     * @throws InvalidArgumentException Si no tiene membresía vigente o su estado no permite entrar.
+     * @throws InvalidArgumentException Si no tiene membresía vigente, su estado no permite entrar o es feriado.
      */
     public function registerAttendance(?AccessPoint $accessPoint = null): Attendance
     {
+        // En un feriado con apertura especial no se registran ingresos.
+        if (HolidayOpening::isToday()) {
+            // Corta sin guardar nada.
+            throw new InvalidArgumentException(HolidayOpening::NO_ATTENDANCE_MESSAGE);
+        }
+
         // Todo en una transacción: o quedan la asistencia y el descuento, o nada.
         return DB::transaction(function () use ($accessPoint): Attendance {
             // Membresía vigente, bloqueada hasta terminar para que dos escaneos a la vez no se pisen.

@@ -29,8 +29,8 @@ personal se crean desde el panel, en Admin del sitio → Personal.
 ## Guía de uso para el personal
 
 Se entra en `/ingresar` con el email y la contraseña de la cuenta (`/admin/login` redirige ahí). El menú
-tiene **Escritorio**, **Clientes**, **QR de ingreso**, **Ingresos**, **Tablero** y **Manual de uso** (estos
-dos, solo el administrador), y los grupos **Kiosco**, **Rutinas** y **Admin del sitio**.
+tiene **Escritorio**, **Clientes**, **QR de ingreso**, **Aperturas en feriado**, **Ingresos**, **Tablero** y
+**Manual de uso** (Aperturas, Tablero y Manual, solo el administrador), y los grupos **Kiosco**, **Rutinas** y **Admin del sitio**.
 
 ### Escritorio
 
@@ -167,6 +167,13 @@ entrar. "Escanear QR" del portal sigue funcionando como alternativa.
 Apagar un punto o tocar **Cambiar código** invalida su QR impreso al instante (por ejemplo, si
 alguien registra ingresos desde su casa con una foto); después se imprime el nuevo. El QR depende
 de `APP_URL`: **al pasar al dominio definitivo hay que reimprimir todos los carteles**.
+
+### Aperturas en feriado
+
+**Aperturas en feriado** (`/admin/aperturas-en-feriado`), solo administradores: los feriados en que el gimnasio abre
+solo para invitados. Hay una lista fija que viene marcada en cada apertura y se ajusta para ese día. Los invitados lo
+ven en su portal, y **Avisar** abre WhatsApp con el mensaje escrito para quienes aceptaron novedades. Ese día el QR no
+registra ingresos ni descuenta créditos, a nadie. El texto está en `config/gym.php` (`whatsapp.holiday_opening`).
 
 ### Manual de uso
 

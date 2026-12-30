@@ -23,6 +23,7 @@ El menú del panel tiene estas secciones:
 | **Escritorio** | El resumen del día: cuántos entrenan, cuántos deben y a quién hay que cobrarle |
 | **Clientes** | El listado de socios y la ficha de cada uno, con sus membresías y pagos |
 | **QR de ingreso** | El cartel con el código que los socios escanean al llegar |
+| **Aperturas en feriado** | Los feriados en que abrís solo para invitados (solo la ve el administrador) |
 | **Rutinas → Rutinas y plantillas, Ejercicios** | Las rutinas modelo, las de cada socio y el catálogo de ejercicios |
 | **Manual de uso** | Esta guía (solo la ve la cuenta del administrador) |
 | **Admin del sitio → Planes** | El catálogo de planes y sus precios |
@@ -583,10 +584,46 @@ El socio apunta la **cámara del celular** al cartel y toca el enlace (también 
 | Membresía Congelada | En ámbar: "Tu membresía está congelada hasta el…". No registra el ingreso |
 | Sin membresía vigente | En ámbar, con el motivo. No registra el ingreso |
 | QR de un punto apagado, viejo o de otro lado | "Este QR no está habilitado". No registra nada |
+| Es un feriado con apertura cargada | "Hoy no se registra". No registra ni descuenta nada, a nadie |
 
 ### Invalidar un QR
 
 Si sospechás que alguien registra ingresos desde su casa con una foto del cartel, tocá **Cambiar código** en ese punto. El QR impreso deja de servir al instante; imprimí el nuevo.
+
+## Aperturas en feriado
+
+Para los feriados en que el gimnasio está cerrado pero abrís para algunas personas. Solo la ve el administrador.
+
+### Armar la lista fija
+
+1. Entrá a **Aperturas en feriado** y tocá **Lista fija**.
+2. Buscá a cada socio por apellido, nombre o DNI y guardá.
+
+Nadie entra solo a la lista: los socios nuevos se agregan a mano. Cambiarla no modifica las aperturas ya cargadas.
+
+### Cargar una apertura
+
+1. Tocá **Nueva apertura**.
+2. Elegí el feriado, a qué hora abre y a qué hora cierra. La nota es opcional.
+3. En **Invitados** ya está la lista fija. Podés sacar o sumar gente solo para ese día.
+4. Tocá **Crear**. Se abre la lista de invitados, para avisarles.
+
+Los invitados lo ven en el **Inicio** de su portal desde que la cargás hasta la hora de cierre. El resto de los socios no ve nada: si querés avisarles que está cerrado, publicá un anuncio.
+
+**Ese día no se registran ingresos:** el QR no anota a nadie ni descuenta créditos.
+
+### Avisar a los invitados
+
+**Avisar** abre WhatsApp con el mensaje ya escrito, y lo enviás vos. La persona queda como avisada apenas tocás el botón: si al final no lo mandaste, tocá **Quitar marca**.
+
+El botón no aparece si el socio no aceptó **novedades** o no tiene un celular válido. Avisale en persona y tocá **Marcar avisado**.
+
+El estado de la cuota se muestra, pero no saca a nadie de la lista.
+
+### Cambiar o suspender una apertura
+
+- **Editar:** si cambiás la fecha, el horario o la nota, todos vuelven a quedar sin avisar. Cambiar solo los invitados no toca los avisos.
+- **Borrar:** deja de verse en el portal y el QR vuelve a registrar. A quienes ya les escribiste, avisales vos que se suspende.
 
 ## Planes
 
@@ -862,7 +899,7 @@ Queda un ícono en el celular que abre el portal a pantalla completa.
 
 | Pantalla | Qué muestra |
 | --- | --- |
-| **Inicio** | El termómetro de ocupación, los anuncios vigentes, su membresía (estado, créditos o "Pase libre", plan, vencimiento y días que faltan) y la tarjeta **Mi año** con sus ingresos del año |
+| **Inicio** | El termómetro de ocupación, los anuncios vigentes, los feriados en que está invitado a venir, su membresía (estado, créditos o "Pase libre", plan, vencimiento y días que faltan) y la tarjeta **Mi año** con sus ingresos del año |
 | **Mi año** | Sus ingresos del año, un calendario de los doce meses con los días en que vino, su mejor mes, su día favorito, su horario habitual y su racha más larga de semanas seguidas. Con **Compartir mi año** arma una imagen para historias de Instagram o WhatsApp |
 | **Rutina** | Su rutina activa, día por día, con fotos y videos; ahí anota sus cargas y marca el día como hecho. En **Mi progreso** ve cómo evolucionaron |
 | **Escanear QR** | La cámara para registrar el ingreso |
@@ -964,6 +1001,7 @@ Las cuentas del personal se manejan desde **Admin del sitio → Personal**, que 
 | Inicio, clientes, cobros, membresías y cortesías | Sí | Sí |
 | Corregir y anular pagos, y corregir un saldo | No | Sí |
 | Tablero del dueño | No | Sí |
+| Aperturas en feriado | No | Sí |
 | QR de ingreso | Sí | Sí |
 | Ver los planes y sus precios | Sí | Sí |
 | Crear, cambiar o dar de baja planes | No | Sí |

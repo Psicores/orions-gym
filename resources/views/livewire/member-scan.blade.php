@@ -29,6 +29,12 @@
                     </p>
                 @endif
             </section>
+        @elseif ($resultado === 'feriado')
+            <section role="status" class="mt-6 rounded-3xl border border-carbon-700 bg-carbon-800 px-6 py-8 text-center">
+                <x-heroicon-o-calendar-days class="mx-auto size-16 text-salvia-light" />
+                <p class="mt-5 font-display text-3xl uppercase">Hoy no se registra</p>
+                <p class="mt-2 text-niebla">{{ $mensaje }}</p>
+            </section>
         @elseif ($resultado === 'error')
             <section role="alert" class="mt-6 rounded-3xl border border-oxido bg-oxido/15 px-6 py-8 text-center">
                 <span class="mx-auto flex size-20 items-center justify-center rounded-full bg-oxido text-carbon">

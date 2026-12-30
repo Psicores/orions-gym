@@ -19,7 +19,8 @@ definidas: las ideas hay que bajarlas a tareas antes de hacerlas.
 **Ya están en `master` y en el servidor:** ORI-01, ORI-02, ORI-03, ORI-04, ORI-05, ORI-10, ORI-11, ORI-12,
 ORI-13, ORI-14, ORI-15, ORI-16 y ORI-18 ([detalle](#hechas)).
 
-**Terminada, sin publicar:** ORI-17, en la rama local `feature/cumpleanos`. No tiene migraciones.
+**Terminadas, sin publicar:** ORI-17, en la rama local `feature/cumpleanos`, sin migraciones; y ORI-19, en
+`feature/apertura-feriados`, que sale de la anterior y tiene una migración.
 
 ORI-08, reservas con cupo, se descartó: el gimnasio no tiene clases para
 reservar.
@@ -246,3 +247,16 @@ de baja, con **Saludar** por WhatsApp para quienes aceptaron novedades. Si no cu
 **Falta:**
 
 - [ ] Publicarlo: `git push` y `optimize` en el servidor.
+
+### ORI-19 · Aperturas en feriado para invitados · P1
+
+**Hecho.** El dueño arma una lista fija de invitados y, por cada feriado que abre, carga fecha, horario y nota; la lista
+viene marcada y se ajusta para ese día. Cada invitado lo ve en su portal y se le avisa por WhatsApp con un botón, de a
+uno. Ese día el QR no registra a nadie. Si cambia la fecha, el horario o la nota, hay que volver a avisar.
+
+Decisiones de Fran: lista blanca (nadie entra solo), sin confirmar asistencia, sin mostrar quién abre y sin registrar
+ingresos.
+
+**Falta:**
+
+- [ ] Publicarlo: `git push`, `migrate --force` y `optimize` en el servidor.

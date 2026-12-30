@@ -120,6 +120,8 @@ return [
     | general: el socio no tiene vencimiento.
     | birthday: saludo de cumpleaños (solo :nombre y :gimnasio), del botón
     | "Saludar" del Escritorio. Solo para quienes aceptaron novedades.
+    | holiday_opening: invitación a una apertura en feriado (:nombre, :gimnasio,
+    | :dia, :desde, :hasta y :nota). Solo para quienes aceptaron novedades.
     |
     */
 
@@ -129,6 +131,7 @@ return [
         'balance' => '¡Hola :nombre! Te escribimos de :gimnasio para recordarte que te queda un saldo de :saldo de tu cuota (quedamos para el :vence_saldo). Podés pagarlo en recepción o por transferencia. ¡Gracias!',
         'general' => '¡Hola :nombre! Te escribimos de :gimnasio.',
         'birthday' => '¡Feliz cumpleaños, :nombre! Que tengas un gran día. Un abrazo de todo el equipo de :gimnasio.',
+        'holiday_opening' => '¡Hola :nombre! El :dia es feriado, pero :gimnasio abre de :desde a :hasta solo para invitados, y estás en la lista.:nota ¡Te esperamos!',
     ],
 
 ];
