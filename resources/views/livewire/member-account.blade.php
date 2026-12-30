@@ -97,6 +97,18 @@
         </button>
     </form>
 
+    {{-- Su opinión del gimnasio. Con la contraseña de fábrica esa pantalla está cerrada. --}}
+    @if ($client->hasCustomPassword())
+        <a href="{{ route('member.review') }}" wire:navigate class="mt-9 flex items-center gap-3 rounded-2xl border border-carbon-700 bg-carbon-800 px-5 py-4 transition hover:border-salvia focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-salvia-light">
+            <x-heroicon-o-star class="size-6 shrink-0 text-salvia-light" />
+            <span class="min-w-0 flex-1">
+                <span class="block font-semibold">{{ $client->review ? 'Mi opinión' : 'Dejar mi opinión' }}</span>
+                <span class="block text-sm text-ceniza">{{ $client->review ? 'Podés verla, cambiarla o borrarla.' : 'Contanos tu experiencia en el gimnasio.' }}</span>
+            </span>
+            <x-heroicon-o-chevron-right class="size-5 shrink-0 text-ceniza" />
+        </a>
+    @endif
+
     <h2 class="mt-9 font-display text-2xl uppercase">Cambiar contraseña</h2>
 
     @if ($saved)

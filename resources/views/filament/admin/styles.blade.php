@@ -13,6 +13,8 @@
     .orions-kiosk-btn, .orions-tachado y .orions-sale-*: botón "Kiosco" de la barra superior y
     detalle de una venta en el historial (la pantalla de venta trae sus propios estilos).
 
+    .orions-opinion-*: opiniones que escriben los socios, para publicar o no (Admin del sitio → Opiniones).
+
     .rutina-*: rutina completa de solo lectura y progreso del socio en la ficha del cliente
     (pestaña Rutina → Ver y Progreso).
 
@@ -812,6 +814,73 @@
     .fi-fo-date-time-picker .fi-fo-date-time-picker-panel .orions-cal-nav svg {
         width: 1.125rem;
         height: 1.125rem;
+    }
+
+    /* Opinión de un socio: el texto y, al lado (abajo en el celular), los botones. */
+    .orions-opinion {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.75rem 1.5rem;
+        padding-block: 1rem;
+    }
+
+    .orions-opinion + .orions-opinion {
+        border-top: 1px solid rgb(0 0 0 / 0.08);
+    }
+
+    .orions-opinion:first-child {
+        padding-top: 0;
+    }
+
+    .orions-opinion:last-child {
+        padding-bottom: 0;
+    }
+
+    .orions-opinion-texto {
+        flex: 1 1 18rem;
+        min-width: 0;
+        overflow-wrap: anywhere;
+        font-size: 0.875rem;
+        line-height: 1.5;
+    }
+
+    .orions-opinion-estrellas {
+        margin-inline: 0.5rem;
+        letter-spacing: 0.1em;
+        color: var(--warning-600);
+    }
+
+    .orions-opinion-estrellas > span {
+        color: rgb(0 0 0 / 0.18);
+    }
+
+    .orions-opinion-fecha,
+    .orions-opinion-vacia {
+        font-size: 0.875rem;
+        color: var(--gray-500);
+    }
+
+    .orions-opinion-botones {
+        display: flex;
+        gap: 0.5rem;
+    }
+
+    .dark .orions-opinion + .orions-opinion {
+        border-top-color: rgb(255 255 255 / 0.1);
+    }
+
+    .dark .orions-opinion-estrellas {
+        color: var(--warning-400);
+    }
+
+    .dark .orions-opinion-estrellas > span {
+        color: rgb(255 255 255 / 0.25);
+    }
+
+    .dark .orions-opinion-fecha,
+    .dark .orions-opinion-vacia {
+        color: var(--gray-400);
     }
 </style>
 

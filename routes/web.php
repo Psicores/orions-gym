@@ -9,10 +9,12 @@ use App\Livewire\MemberAccount;
 use App\Livewire\MemberCheckIn;
 use App\Livewire\MemberDashboard;
 use App\Livewire\MemberHistory;
+use App\Livewire\MemberReviewForm;
 use App\Livewire\MemberRoutine;
 use App\Livewire\MemberScan;
 use App\Livewire\MemberYear;
 use App\Models\Announcement;
+use App\Models\MemberReview;
 use App\Models\Plan;
 use App\Models\SiteContent;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -29,8 +31,8 @@ Route::get('/', fn () => view('welcome', [
     'portada' => SiteContent::dataFor(SiteSectionEnum::Portada),
     // Textos, video y fotos de Comunidad cargados desde el panel.
     'comunidad' => SiteContent::dataFor(SiteSectionEnum::Comunidad),
-    // Reseñas cargadas desde el panel (lista vacía si no hay).
-    'opiniones' => SiteContent::dataFor(SiteSectionEnum::Opiniones)['opiniones'],
+    // Las de los socios que publicó un administrador y las cargadas a mano (lista vacía si no hay).
+    'opiniones' => MemberReview::forLanding(),
 ]))->name('inicio');
 
 // Avisos del navegador sobre la política de contenido (ver SecurityHeaders). No lleva token CSRF
@@ -74,6 +76,8 @@ Route::middleware(['auth:client', EnsureMemberSessionIsCurrent::class])->group(f
         Route::livewire('/mi-perfil/escanear', MemberScan::class)->name('member.scan');
         // Mi rutina: la rutina activa del socio, día por día, y su progreso.
         Route::livewire('/mi-perfil/rutina', MemberRoutine::class)->name('member.routine');
+        // Dejar una opinión del gimnasio, para su página pública.
+        Route::livewire('/mi-perfil/opinion', MemberReviewForm::class)->name('member.review');
         // "Mi año": ingresos del año, calendario de los doce meses e imagen para compartir.
         Route::livewire('/mi-perfil/mi-anio', MemberYear::class)->name('member.year');
         // Lo que abre el QR de un punto de acceso con la cámara del celular: confirma el ingreso.

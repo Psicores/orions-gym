@@ -144,6 +144,8 @@ class Client extends Authenticatable
             'estado' => ClientStatusEnum::class,
             // La fecha de vencimiento de la cuota se maneja como fecha (Carbon).
             'fecha_vencimiento' => 'date',
+            // Cuándo cerró la invitación a opinar del portal (null = nunca).
+            'invitacion_opinion_cerrada_at' => 'datetime',
             // La contraseña del portal se guarda siempre hasheada (null = todavía usa su DNI).
             'password' => 'hashed',
             // Las observaciones de salud se guardan cifradas con la clave de la aplicación (APP_KEY):
@@ -1340,5 +1342,49 @@ class Client extends Authenticatable
 
         // Guarda la fecha (update no escribe si el valor es el mismo).
         $this->update(['fecha_vencimiento' => $fechaVencimiento]);
+    }
+
+    /**
+     * Opinión que el socio dejó desde su portal, si dejó una.
+     *
+     * @return HasOne<MemberReview, $this>
+     */
+    public function review(): HasOne
+    {
+        // Una por socio.
+        return $this->hasOne(MemberReview::class);
+    }
+
+    /**
+     * Dice si el portal tiene que invitarlo a dejar su opinión.
+     *
+     * Postcondiciones:
+     * - true si vino al menos MemberReview::INVITE_AFTER_VISITS veces, no opinó y no cerró la
+     *   invitación. No modifica nada.
+     *
+     * @return bool true si corresponde invitarlo.
+     */
+    public function shouldBeInvitedToReview(): bool
+    {
+        // De lo más barato a lo más caro: la marca, si ya opinó y cuántas veces vino.
+        return $this->invitacion_opinion_cerrada_at === null
+            && ! $this->review()->exists()
+            && $this->attendances()->count() >= MemberReview::INVITE_AFTER_VISITS;
+    }
+
+    /**
+     * Anota que cerró la invitación a opinar: no le aparece más.
+     *
+     * Postcondiciones:
+     * - invitacion_opinion_cerrada_at guarda el momento de la primera vez; cerrarla de nuevo no lo
+     *   cambia. Puede opinar igual desde Mi cuenta.
+     */
+    public function dismissReviewInvite(): void
+    {
+        // Solo la primera vez, y sin tocar ninguna otra columna.
+        self::query()->whereKey($this->getKey())->whereNull('invitacion_opinion_cerrada_at')->update(['invitacion_opinion_cerrada_at' => now()]);
+        // El modelo en memoria queda igual que la base.
+        $this->invitacion_opinion_cerrada_at ??= now();
+        $this->syncOriginalAttribute('invitacion_opinion_cerrada_at');
     }
 }
