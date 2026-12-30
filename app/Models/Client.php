@@ -17,8 +17,10 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -111,7 +113,7 @@ class Client extends Authenticatable
      * Precondiciones:
      * - Las columnas fecha_nacimiento y fecha_vencimiento guardan fechas (Y-m-d) o null.
      * - La columna estado guarda uno de los valores de ClientStatusEnum
-     *   (entrenando, en_pausa, activo_temporal, inactivo).
+     *   (entrenando, en_pausa, activo_temporal, congelado, inactivo).
      *
      * Postcondiciones:
      * - $client->fecha_nacimiento y $client->fecha_vencimiento devuelven un objeto Carbon
@@ -243,15 +245,16 @@ class Client extends Authenticatable
      *
      * Postcondiciones:
      * - Devuelve true solo si aceptó avisos por WhatsApp (acepta_avisos_whatsapp) y tiene un
-     *   celular válido (hasValidCel()).
+     *   celular válido (hasValidCel()), y no está Congelado: su cuota no corre, así que no hay
+     *   nada que avisarle.
      * - No modifica nada.
      *
      * @return bool true si se le puede escribir.
      */
     public function canReceiveWhatsAppNotices(): bool
     {
-        // Las dos condiciones: consentimiento y un número al que escribir.
-        return (bool) $this->acepta_avisos_whatsapp && $this->hasValidCel();
+        // Consentimiento, un número al que escribir y una cuota corriendo.
+        return (bool) $this->acepta_avisos_whatsapp && $this->hasValidCel() && $this->estado !== ClientStatusEnum::Congelado;
     }
 
     /**
@@ -348,7 +351,7 @@ class Client extends Authenticatable
      *
      * Postcondiciones:
      * - true solo si no está dado de baja y está al día (estado Entrenando). En pausa, activo
-     *   temporal (cortesía hasta renovar) o inactivo no tiene descuento. No modifica nada.
+     *   temporal (cortesía hasta renovar), congelado o inactivo no tiene descuento. No modifica nada.
      *
      * @return bool true si corresponde el descuento.
      */
@@ -756,6 +759,8 @@ class Client extends Authenticatable
      *   acceso recibido, y le resta 1 a sus creditos_disponibles. El resultado puede ser negativo:
      *   entra igual y queda debiendo.
      * - La asistencia y el descuento se guardan juntos: si uno falla, no queda ninguno.
+     * - Si la membresía está congelada pero su fecha de vuelta ya llegó (la madrugada no corrió), la
+     *   reanuda y lo deja entrar: ver Membership::unfreeze().
      * - Si alguna precondición no se cumple, lanza la excepción y no guarda nada.
      * - Para saber si el ingreso es nuevo o repetido: $attendance->wasRecentlyCreated.
      *
@@ -778,6 +783,21 @@ class Client extends Authenticatable
             if ($membership === null) {
                 // Corta sin guardar nada.
                 throw new InvalidArgumentException('No tenés una membresía vigente. Pasá por recepción.');
+            }
+
+            // Congelada: entra solo si ya llegó el día de la vuelta.
+            if ($membership->estado === MembershipStatusEnum::Congelada) {
+                // Día previsto de vuelta.
+                $return = $membership->activeFreeze?->hasta_previsto;
+
+                // Todavía no: no es una deuda, así que no dice "cuota vencida".
+                if ($return === null || $return->isAfter(today())) {
+                    // Corta sin guardar nada.
+                    throw new InvalidArgumentException('Tu membresía está congelada'.($return === null ? '' : " hasta el {$return->format('d/m')}").'. Si volviste antes, pasá por recepción para reanudarla.');
+                }
+
+                // Ya llegó el día y la tarea de la madrugada no corrió: la reanuda ahora.
+                $membership->unfreeze();
             }
 
             // Una membresía en pausa (cuota impaga) no deja entrar.
@@ -826,6 +846,8 @@ class Client extends Authenticatable
      * - Devuelve la relación "un cliente tiene una membresía vigente", sin ejecutar la consulta.
      * - $client->currentMembership es la membresía no vencida con fecha_inicio más reciente
      *   (si empatan, la creada último), o null si no tiene ninguna abierta.
+     * - Una Congelada solo cuenta si no tiene otra que lo deje entrar: congelar una no puede
+     *   dejar afuera a quien tiene otra vigente.
      * - No modifica datos.
      *
      * @return HasOne<Membership, $this>
@@ -837,8 +859,50 @@ class Client extends Authenticatable
             // Criterio: la fecha de inicio más alta y, si empatan, el id más alto.
             ['fecha_inicio' => 'max', 'id' => 'max'],
             // Solo compiten las abiertas (todas menos las vencidas).
-            fn (Builder $query) => $query->where('estado', '!=', MembershipStatusEnum::Vencida),
+            fn (Builder $query) => $query->where('memberships.estado', '!=', MembershipStatusEnum::Vencida)
+                // Y las congeladas, solo si no hay otra que permita entrar.
+                ->where(fn (Builder $query): Builder => $query
+                    ->where('memberships.estado', '!=', MembershipStatusEnum::Congelada)
+                    ->orWhereNotExists(fn (QueryBuilder $query): QueryBuilder => $query
+                        ->from('memberships as otras')
+                        ->whereColumn('otras.client_id', 'memberships.client_id')
+                        ->whereIn('otras.estado', MembershipStatusEnum::accessCases()))),
         );
+    }
+
+    /**
+     * Indica si alguna membresía deja entrar hoy al cliente.
+     *
+     * Precondiciones:
+     * - El cliente existe en la base.
+     *
+     * Postcondiciones:
+     * - true si tiene al menos una membresía en un estado que permite entrar (ver
+     *   MembershipStatusEnum::allowsGymAccess()). Consulta la base; no modifica nada.
+     *
+     * @return bool true si puede entrar.
+     */
+    public function hasGymAccess(): bool
+    {
+        // Alcanza con una.
+        return $this->memberships()->whereIn('estado', MembershipStatusEnum::accessCases())->exists();
+    }
+
+    /**
+     * Congelamientos de todas sus membresías, del más nuevo al más viejo.
+     *
+     * Precondiciones:
+     * - Existe la tabla membership_freezes.
+     *
+     * Postcondiciones:
+     * - Devuelve la relación, sin ejecutar la consulta. No modifica datos.
+     *
+     * @return HasManyThrough<MembershipFreeze, Membership, $this>
+     */
+    public function membershipFreezes(): HasManyThrough
+    {
+        // A través de memberships, los más nuevos primero.
+        return $this->hasManyThrough(MembershipFreeze::class, Membership::class)->latest('desde')->latest('membership_freezes.id');
     }
 
     /**
@@ -877,7 +941,7 @@ class Client extends Authenticatable
      *
      * Precondiciones:
      * - El cliente existe en la base.
-     * - $membership pertenece a este cliente y su estado admite pagos (no está vencida).
+     * - $membership pertenece a este cliente y su estado admite pagos (no está vencida ni congelada).
      * - $monto es un número mayor a 0 con hasta 2 decimales (por ejemplo "25000.50").
      * - $registradoPor es el usuario del staff que cobró (en el panel, el usuario logueado).
      *
@@ -914,12 +978,12 @@ class Client extends Authenticatable
      * @param  CarbonInterface|null  $saldoVence  Fecha para pagar lo que falta, si paga en partes.
      * @return Payment El pago recién guardado.
      *
-     * @throws InvalidArgumentException Si la membresía es de otro cliente, está vencida o el monto no es positivo.
+     * @throws InvalidArgumentException Si la membresía es de otro cliente, está vencida o congelada, o el monto no es positivo.
      */
     public function registerPayment(Membership $membership, string $monto, PaymentMethodEnum $metodoPago, User $registradoPor, bool $adelantaMes = false, ?CarbonInterface $saldoVence = null): Payment
     {
         // La membresía es suya, admite pagos y el monto es válido.
-        $this->assertCanPay($membership, $monto);
+        $this->assertCanPay($membership, $monto, PaymentConceptEnum::Cuota);
 
         // Guarda el pago y el nuevo estado en una transacción: o se guardan los dos o ninguno.
         return DB::transaction(function () use ($membership, $monto, $metodoPago, $registradoPor, $adelantaMes, $saldoVence): Payment {
@@ -972,7 +1036,8 @@ class Client extends Authenticatable
      * Registra el pago de lo que el cliente había quedado debiendo de una membresía.
      *
      * Precondiciones:
-     * - $membership pertenece a este cliente, no está vencida y tiene saldo_pendiente.
+     * - $membership pertenece a este cliente, no está vencida y tiene saldo_pendiente. Puede estar
+     *   congelada: pagar un saldo no la reanuda ni le cambia las fechas.
      * - $monto es un número mayor a 0, con hasta 2 decimales, y no supera ese saldo.
      * - $registradoPor es el usuario del staff que cobró.
      *
@@ -996,8 +1061,8 @@ class Client extends Authenticatable
      */
     public function registerBalancePayment(Membership $membership, string $monto, PaymentMethodEnum $metodoPago, User $registradoPor, ?CarbonInterface $saldoVence = null): Payment
     {
-        // La membresía es suya, admite pagos y el monto es válido.
-        $this->assertCanPay($membership, $monto);
+        // La membresía es suya, no está vencida y el monto es válido.
+        $this->assertCanPay($membership, $monto, PaymentConceptEnum::Saldo);
 
         // Guarda el pago y el saldo en una transacción: o se guardan los dos o ninguno.
         return DB::transaction(function () use ($membership, $monto, $metodoPago, $registradoPor, $saldoVence): Payment {
@@ -1029,13 +1094,14 @@ class Client extends Authenticatable
      * - El cliente existe en la base.
      *
      * Postcondiciones:
-     * - No devuelve nada si la membresía es de este cliente, admite pagos y el monto es un número
+     * - No devuelve nada si la membresía es de este cliente, admite ese pago y el monto es un número
      *   mayor a 0. Si no, lanza la excepción con el motivo.
+     * - Una congelada admite pagar su saldo, pero no una cuota.
      * - No modifica datos.
      *
-     * @throws InvalidArgumentException Si la membresía es de otro cliente, está vencida o el monto no es positivo.
+     * @throws InvalidArgumentException Si la membresía es de otro cliente, está vencida o congelada, o el monto no es positivo.
      */
-    private function assertCanPay(Membership $membership, string $monto): void
+    private function assertCanPay(Membership $membership, string $monto, PaymentConceptEnum $concepto): void
     {
         // Evita imputar el pago a la membresía de otra persona.
         if ($membership->client_id !== $this->id) {
@@ -1043,10 +1109,15 @@ class Client extends Authenticatable
             throw new InvalidArgumentException('La membresía no pertenece a este cliente.');
         }
 
-        // Evita cobrar sobre una membresía cerrada (vencida).
-        if (! $membership->estado->acceptsPayments()) {
-            // Corta sin guardar nada.
-            throw new InvalidArgumentException('La membresía está vencida y no admite pagos.');
+        // Lo que quedó debiendo se puede pagar aunque la membresía esté congelada.
+        $paysFrozenBalance = $concepto === PaymentConceptEnum::Saldo && $membership->estado === MembershipStatusEnum::Congelada;
+
+        // Evita cobrar sobre una membresía cerrada (vencida), o una cuota de una congelada.
+        if (! $paysFrozenBalance && ! $membership->estado->acceptsPayments()) {
+            // Corta sin guardar nada, diciendo qué hacer.
+            throw new InvalidArgumentException($membership->estado === MembershipStatusEnum::Congelada
+                ? 'La membresía está congelada: primero reanudala.'
+                : 'La membresía está vencida y no admite pagos.');
         }
 
         // Evita montos vacíos, cero, negativos o que no sean números.
@@ -1195,7 +1266,8 @@ class Client extends Authenticatable
      *
      * Postcondiciones:
      * - fecha_vencimiento = la fecha de vencimiento más lejana entre sus membresías abiertas
-     *   (todas menos las Vencidas).
+     *   (todas menos las Vencidas). Una Congelada solo cuenta si no hay otra abierta: su fecha
+     *   se va a correr al reanudarla y taparía el vencimiento que sí corre.
      * - Si no tiene membresías abiertas, toma la más lejana entre todas (la última que tuvo).
      * - Si no tiene ninguna membresía, queda vacía (null).
      * - El valor queda guardado en la base y en esta instancia. Si no cambió, no escribe nada.
@@ -1203,12 +1275,14 @@ class Client extends Authenticatable
      */
     public function syncFechaVencimiento(): void
     {
-        // Vencimiento más lejano entre las membresías abiertas (no vencidas).
+        // Vencimiento más lejano entre las membresías abiertas que están corriendo.
         $fechaVencimiento = $this->memberships()
-            // Excluye las membresías cerradas.
-            ->where('estado', '!=', MembershipStatusEnum::Vencida)
+            // Excluye las cerradas y las congeladas.
+            ->whereNotIn('estado', [MembershipStatusEnum::Vencida, MembershipStatusEnum::Congelada])
             // Toma la fecha máxima (null si no hay ninguna).
             ->max('fecha_vencimiento')
+            // Si no hay, la de la que tenga congelada.
+            ?? $this->memberships()->where('estado', MembershipStatusEnum::Congelada)->max('fecha_vencimiento')
             // Si no hay abiertas, usa la fecha máxima entre todas (null si no tiene membresías).
             ?? $this->memberships()->max('fecha_vencimiento');
 

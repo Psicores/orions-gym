@@ -267,7 +267,7 @@ class ListClients extends ListRecords
      *
      * Postcondiciones:
      * - Devuelve la pestaña "Todos" seguida de una por cada estado de ClientStatusEnum, en el
-     *   orden del enum (Entrenando, En pausa, Activo temporal, Inactivo).
+     *   orden del enum (Entrenando, En pausa, Activo temporal, Congelado, Inactivo).
      * - Cada pestaña muestra cuántos clientes activos (no dados de baja) hay en ese estado, con
      *   el color del estado; "Todos" muestra el total.
      * - Elegir una pestaña filtra la tabla por ese estado; la búsqueda y los filtros siguen

@@ -10,14 +10,13 @@ Es la lista única de Orions: todo se hace en este repo. El de la plantilla se s
 | Orden | ID | Tarea | Prioridad | Tamaño |
 | --- | --- | --- | --- | --- |
 | 1 | — | [Antes de abrir](#antes-de-abrir): probar los pagos y cargar los planes | P0 | S |
-| 2 | ORI-04 | Congelar la membresía | P1 | L |
-| 3 | ORI-13 | Rutinas e historial de pesos | P1 | L |
-| 4 | ORI-14 | Opiniones de los socios | P1 | M |
-| 5 | ORI-05 | Tablero del dueño | P1 | L |
-| 6 | ORI-18 | Aviso si el servidor o el cron fallan | P2 | S |
-| 7 | ORI-15 | Vencimiento del certificado de salud | P2 | S |
-| 8 | ORI-16 | Aumento de precios en lote | P2 | S |
-| 9 | ORI-17 | Cumpleaños del día | P2 | S |
+| 2 | ORI-13 | Rutinas e historial de pesos | P1 | L |
+| 3 | ORI-14 | Opiniones de los socios | P1 | M |
+| 4 | ORI-05 | Tablero del dueño | P1 | L |
+| 5 | ORI-18 | Aviso si el servidor o el cron fallan | P2 | S |
+| 6 | ORI-15 | Vencimiento del certificado de salud | P2 | S |
+| 7 | ORI-16 | Aumento de precios en lote | P2 | S |
+| 8 | ORI-17 | Cumpleaños del día | P2 | S |
 | — | ORI-06, ORI-07 y ORI-09 | [Ideas](#ideas-ori-06-ori-07-y-ori-09) sin definir | — | — |
 
 Tamaño: **S**, uno o dos archivos; **M**, modelo, pantalla y tests; **L**, varias pantallas o reglas de la
@@ -25,12 +24,17 @@ membresía. El primero va antes de arrancar con socios reales, en enero de 2027.
 entre sí: el orden es una sugerencia.
 
 **Ya están en `master` y en el servidor:** ORI-01, ORI-02, ORI-03, ORI-10, ORI-11 y ORI-12
-([detalle](#hechas)). ORI-08, reservas con cupo, se descartó: el gimnasio no tiene clases para
+([detalle](#hechas)).
+
+**Terminada, sin publicar:** ORI-04, en la rama local `feature/congelar-membresia`. Al publicarla hay que correr
+la migración en el servidor.
+
+ORI-08, reservas con cupo, se descartó: el gimnasio no tiene clases para
 reservar.
 
 ## Cómo traer el código de la plantilla
 
-Las siete tareas que tienen **Receta** ya están programadas en `gym-plantilla`. Los repos no comparten
+Las seis tareas que tienen **Receta** ya están programadas en `gym-plantilla`. Los repos no comparten
 historial, así que se copia a mano, siempre desde la misma versión:
 
 ```bash
@@ -63,7 +67,7 @@ composer install && npm install
 cp .env.example .env && php artisan key:generate   # completar base de datos y ADMIN_*
 php artisan migrate && php artisan db:seed
 php artisan storage:link
-php artisan test --compact              # 416 tests en verde el 30/12/2026
+php artisan test --compact              # 443 tests en verde el 30/12/2026
 ```
 
 Si ya hay una copia del repo, alcanza con `git pull`, `composer install` y `php artisan migrate`. Para usar
@@ -94,58 +98,6 @@ una base existente con observaciones de salud hace falta su misma `APP_KEY`: est
 **En el servidor**, usar siempre `/opt/alt/php84/usr/bin/php`. El `/usr/bin/php` tiene bloqueada `proc_open`,
 y con él fallan las tareas de la noche y las copias. Después de cada push: una copia de la base,
 `composer install --no-dev`, `artisan migrate --force`, `optimize:clear` y `optimize`.
-
-## ORI-04 · Congelar la membresía · P1
-
-**Problema.** Un socio que se va de vacaciones o se lesiona pierde los días que pagó.
-
-**Qué hace.** Pausa la membresía. Al volver, el vencimiento se corre los días que estuvo congelada y los
-créditos quedan como estaban.
-
-**Reglas propuestas** (son las que ya se usan en la plantilla):
-
-- Hasta 30 días por vez, configurable. Lo puede hacer cualquiera del personal, y queda registrado quién y por qué.
-- Vuelve sola en la fecha prevista, o antes con el botón Reanudar.
-- Solo se congela una membresía Entrenando, ya empezada y sin vencer.
-- Congelada no deja entrar ni admite pagos de cuota.
-
-**Decisión pendiente:** ¿se puede cobrar el saldo de una congelada? *Recomendado:* sí, porque pagar un saldo
-no renueva ni cambia fechas. En ese caso, el botón Cobrar ofrece solo "Saldo pendiente" y "Para cobrar"
-incluye a los congelados que deben.
-
-**Qué tocar:**
-
-- [ ] Tabla y modelo de congelamientos: desde, vuelta prevista, cuándo volvió, motivo y quién.
-- [ ] Un estado propio en `MembershipStatusEnum` y en `ClientStatusEnum`: "En pausa" ya significa que debe renovar.
-- [ ] Acciones Congelar y Reanudar en la ficha, y la vuelta automática a las 00:55, antes del cierre de ciclos.
-- [ ] `hasCompletedCycle()`, `completedCycle()` y `memberships:update-completed-cycles`: no tomarla como vencida.
-- [ ] Al volver, correr también `fin_ciclo_actual`, si tiene un mes adelantado.
-- [ ] `memberships:renew-credits`: no iniciar el mes adelantado de una congelada. Si no, pierde las clases que
-      le quedaban.
-- [ ] `creditsResetNotice()`: no mostrarlo mientras está congelada, porque esa fecha se va a correr.
-
-**Receta** (`46695be`). Trae las reglas y los estados. **No** trae lo del mes adelantado ni el cobro del
-saldo, que la plantilla no tiene: esos puntos de la lista de arriba se programan acá.
-
-- **Nuevos:** migración `2026_12_29_110000_create_membership_freezes_table`, `MembershipFreeze`,
-  `FreezeMembershipAction`, `UnfreezeMembershipAction`, el comando `memberships:resume-frozen` y
-  `MembershipFreezeTest`.
-- **Modelos y estados:** `Membership`, `Client`, `MembershipStatusEnum` (Congelada) y `ClientStatusEnum`
-  (Congelado).
-- **Panel:** `ClientResource`, `ListClients`, `ViewClient`, `MembershipsRelationManager`,
-  `RegisterPaymentAction`, `WhatsAppNoticeAction`, `ClientsToCollect` y `AdminPanelProvider` (color `frozen`).
-- **Portal y manual:** `member-dashboard.blade.php`, `UserManual` y el manual.
-- **Procesos y configuración:** `UpdateCompletedCycles`, `routes/console.php`, `config/gym.php`
-  (`GYM_FREEZE_MAX_DAYS`), `.env.example`, `DemoClientSeeder` y `DatabaseSeederTest`.
-- **Si se cobra el saldo de una congelada:** lo acepta `registerBalancePayment()`, no `registerPayment()`.
-
-**Aceptación:**
-
-- [ ] Vence en 10 días, congela 15 y vuelve: vence 10 días después de volver, con los mismos créditos.
-- [ ] Con un mes adelantado, vuelve con las clases que le quedaban y el mes siguiente arranca corrido.
-- [ ] Si el cron no corrió una noche, la siguiente lo corrige sin regalar ni quitar días.
-- [ ] El QR dice "Tu membresía está congelada hasta el dd/mm", no "Cuota vencida".
-- [ ] No cuenta en "Deben la cuota" ni en "Vencen en 7 días".
 
 ## ORI-13 · Rutinas e historial de pesos · P1
 
@@ -388,3 +340,19 @@ puede conservarlo): los nombra en la salida.
 horarios y la dirección de ejemplo quedaban en la página pública. Ahora compara sin mirar el orden de las
 claves (`DemoSiteContentSeeder::isUntouched()`). El orden de las listas sí cuenta, y una sección que el gimnasio
 editó se conserva.
+
+### ORI-04 · Congelar la membresía · P1
+
+**Hecho.** Botones **Congelar** y **Reanudar** en la ficha y en cada membresía. Se elige el día de vuelta, hasta
+30 días (`GYM_FREEZE_MAX_DAYS`), y queda registrado quién la congeló y por qué. Vuelve sola a las 00:55
+(`memberships:resume-frozen`) o antes con Reanudar: el vencimiento se corre los días que estuvo parada y los
+créditos quedan como estaban. Un mes adelantado también se corre.
+
+**Decisión:** a una congelada se le puede cobrar el saldo que deba, pero no la cuota. Cobrar ofrece solo "Saldo
+pendiente", y "Para cobrar" incluye a los congelados que deben. Pagar el saldo no la reanuda.
+
+A un congelado no se le puede mandar el aviso de WhatsApp, aunque deba un saldo.
+
+**Falta:**
+
+- [ ] Publicarla: `git push`, copia de la base, `migrate --force` y `optimize` en el servidor.

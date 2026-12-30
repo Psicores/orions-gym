@@ -2,9 +2,11 @@
 
 namespace App\Filament\Resources\Clients\Pages;
 
+use App\Filament\Resources\Clients\Actions\FreezeMembershipAction;
 use App\Filament\Resources\Clients\Actions\GrantCourtesyAction;
 use App\Filament\Resources\Clients\Actions\RegisterPaymentAction;
 use App\Filament\Resources\Clients\Actions\ResetMemberPasswordAction;
+use App\Filament\Resources\Clients\Actions\UnfreezeMembershipAction;
 use App\Filament\Resources\Clients\Actions\WhatsAppNoticeAction;
 use App\Filament\Resources\Clients\ClientResource;
 use Filament\Actions\Action;
@@ -46,8 +48,9 @@ class ViewClient extends ViewRecord
      * - La página tiene cargado un cliente.
      *
      * Postcondiciones:
-     * - Ofrece, en este orden: registrar un pago, dar cortesía a la membresía vigente
-     *   (solo si tiene una Entrenando o En pausa), avisar por WhatsApp (deshabilitado si no
+     * - Ofrece, en este orden: registrar un pago, reanudar la membresía vigente (solo si está
+     *   congelada), darle cortesía (solo si está Entrenando o En pausa), congelarla (solo si está
+     *   Entrenando y sin vencer), avisar por WhatsApp (deshabilitado si no
      *   aceptó avisos o no tiene un celular válido), restablecer la contraseña del portal
      *   (solo si el socio ya eligió una propia) y editar los datos del cliente.
      *
@@ -59,8 +62,12 @@ class ViewClient extends ViewRecord
         return [
             // Cobro rápido.
             RegisterPaymentAction::make(),
+            // Solo si está congelada: vuelve antes de la fecha prevista.
+            UnfreezeMembershipAction::make(),
             // Cortesía sobre la membresía vigente; con borde para que no compita con el cobro.
             GrantCourtesyAction::make()->outlined(),
+            // Pausa por vacaciones o lesión, si la membresía vigente está al día.
+            FreezeMembershipAction::make()->outlined(),
             // Aviso de la cuota por WhatsApp (deshabilitado si no aceptó avisos o no tiene celular válido).
             WhatsAppNoticeAction::make()->outlined(),
             // Para el socio que olvidó su contraseña: vuelve a entrar con el DNI.

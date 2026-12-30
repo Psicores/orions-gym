@@ -46,6 +46,7 @@ El estado del cliente cuenta **cómo está su cuota**.
 | **Entrenando** | Tiene la cuota al día | Verde |
 | **En pausa** | Terminó su mes y le toca renovar | Naranja |
 | **Activo temporal** | Entra por cortesía hasta que renueve | Celeste |
+| **Congelado** | Pausó su membresía por vacaciones o lesión. No se le cobra la cuota | Índigo |
 | **Inactivo** | Sin actividad. Es el estado con el que nace todo cliente nuevo | Gris |
 
 ### Estados de la membresía
@@ -57,6 +58,7 @@ El estado de la membresía decide **si el socio puede entrar** cuando escanea el
 | **Entrenando** | Sí | Sí | Membresía vigente |
 | **En pausa** | No | Sí | Terminó su ciclo: entra cuando renueva |
 | **Activo flex** | Sí | Sí | Entra por cortesía del dueño |
+| **Congelada** | No | Solo el saldo que deba | En pausa por vacaciones o lesión, sin perder días. Para cobrarle la cuota, primero se reanuda |
 | **Vencida** | No | No | Membresía cerrada. Si el socio vuelve, se le crea una nueva |
 
 ### Créditos
@@ -146,7 +148,7 @@ Muestra a los clientes Entrenando, En pausa o Activo temporal cuyo vencimiento *
 - **Cobrar:** abre el cobro sin salir del Escritorio.
 - **WhatsApp:** abre WhatsApp con el aviso de la cuota ya escrito. Solo aparece en los socios que aceptaron avisos y tienen un celular válido (ver [Avisar a un socio por WhatsApp](#avisar-a-un-socio-por-whatsapp)).
 
-Los clientes Inactivos y los que no tienen vencimiento no aparecen.
+Los clientes Inactivos y los que no tienen vencimiento no aparecen. Un Congelado aparece solo si debe un saldo.
 
 ## Clientes
 
@@ -189,7 +191,7 @@ Resultado: la membresía queda **Entrenando** con los créditos del plan, el pag
 ### Buscar y filtrar clientes
 
 1. Entrá a **Clientes**.
-2. Usá las **pestañas** para filtrar por estado: Todos, Entrenando, En pausa, Activo temporal, Inactivo. Cada una muestra cuántos hay.
+2. Usá las **pestañas** para filtrar por estado: Todos, Entrenando, En pausa, Activo temporal, Congelado, Inactivo. Cada una muestra cuántos hay.
 3. Escribí en el **buscador** el nombre, el apellido o el DNI. Podés combinar, por ejemplo "juan perez".
 4. Hacé clic en el encabezado de una columna para ordenar por nombre, apellido o vencimiento.
 
@@ -199,7 +201,7 @@ Hacé clic en la fila del cliente. La ficha es la pantalla de trabajo de recepci
 
 | Pestaña | Qué muestra |
 | --- | --- |
-| **Ficha** | Foto, nombre, DNI, estado y vencimiento; la membresía vigente con sus créditos; el último pago; contacto, certificado y observaciones de salud |
+| **Ficha** | Foto, nombre, DNI, estado y vencimiento; la membresía vigente con sus créditos y sus congelamientos; el último pago; contacto, certificado y observaciones de salud |
 | **Membresías** | Todas las membresías del cliente, la más nueva primero |
 | **Pagos** | El historial de pagos, con el total al pie y un filtro por medio de pago |
 
@@ -209,7 +211,9 @@ Arriba a la derecha están los botones de la ficha:
 | --- | --- | --- |
 | **Registrar pago** | Abre el cobro | Siempre. Queda deshabilitado si no hay una membresía a la que cobrarle |
 | **Dar cortesía** | Deja entrar al socio aunque su fecha haya terminado | Solo si la membresía vigente está Entrenando o En pausa |
-| **Avisar por WhatsApp** | Abre WhatsApp con el aviso de la cuota ya escrito | Siempre. Queda deshabilitado si el socio no aceptó avisos o no tiene un celular válido |
+| **Congelar** | Pausa la membresía por vacaciones o lesión | Solo si la membresía vigente está Entrenando y no venció |
+| **Reanudar** | Vuelve a poner en marcha una membresía congelada | Solo si la membresía vigente está Congelada |
+| **Avisar por WhatsApp** | Abre WhatsApp con el aviso de la cuota ya escrito | Siempre. Queda deshabilitado si el socio no aceptó avisos, no tiene un celular válido o está Congelado |
 | **Restablecer contraseña** | Devuelve la contraseña del portal al DNI | Solo si el socio ya eligió una contraseña propia |
 | **Editar** | Abre el formulario de datos | Siempre |
 
@@ -302,11 +306,34 @@ Sirve para corregir una fecha, ajustar créditos o cambiar el estado a mano.
 | Quiero… | Qué cambiar |
 | --- | --- |
 | Regalar o devolver ingresos | Subí **Créditos disponibles** |
-| Extender el mes unos días | Corré la **Fecha de vencimiento** |
+| Extender el mes unos días | Corré la **Fecha de vencimiento**. Si es por vacaciones o lesión, mejor [congelala](#congelar-una-membresía) |
 | Que deje de poder entrar ya | Pasá el **Estado** a En pausa |
 | Cerrar la membresía de alguien que se fue | Pasá el **Estado** a Vencida |
 
 Cambiar el plan de una membresía existente **no** vuelve a cargar los créditos: ajustalos a mano si hace falta.
+
+### Congelar una membresía
+
+Para el socio que se va de vacaciones o se lesiona: la membresía queda en pausa y **no pierde días ni clases**.
+
+1. Abrí la ficha del socio y tocá **Congelar**. También está en la pestaña **Membresías → tres puntos → Congelar**.
+2. Elegí en **Vuelve el** el día en que vuelve a entrenar. Como mucho, dentro de {dias-congelamiento} días.
+3. Si querés, anotá el **Motivo**.
+4. Tocá **Congelar**.
+
+Mientras está congelada:
+
+- El socio **no puede entrar**. Si escanea el QR, ve "Tu membresía está congelada hasta el…".
+- **No se le cobra la cuota** y no aparece en "Deben la cuota".
+- Si debía un **saldo** de una cuota pagada en partes, se le puede cobrar: aparece en "Para cobrar" y el botón **Cobrar** ofrece solo ese saldo. Pagarlo no la reanuda.
+- Si ya había pagado el **próximo mes**, ese mes espera: arranca cuando termine el actual, con los días corridos.
+- En su portal ve qué día vuelve.
+
+**Cuándo vuelve:** ese día se reanuda sola, de madrugada, y ya puede entrar. Si vuelve antes, tocá **Reanudar** en su ficha. En los dos casos el vencimiento se corre los días que **realmente** estuvo congelada: si le quedaban 10 días, al volver le quedan 10 días.
+
+En la ficha quedan todos sus **Congelamientos**, con las fechas, el motivo y quién lo hizo.
+
+> Solo se congela una membresía que está Entrenando y no venció. Si ya venció, primero se renueva. Para cambiarle algo a una congelada (el plan, los créditos), primero reanudala.
 
 ### Cambiar a un socio de plan
 
@@ -506,6 +533,7 @@ El socio apunta la **cámara del celular** al cartel y toca el enlace (también 
 | Quedó con créditos en negativo | Igual entra, pero la pantalla sale en ámbar: "Quedaste debiendo créditos" |
 | Volvió a confirmar dentro de los 10 minutos | Avisa que ya estaba adentro. No descuenta otro crédito |
 | Membresía En pausa | En ámbar: "Cuota vencida. Pasá por recepción." No registra el ingreso |
+| Membresía Congelada | En ámbar: "Tu membresía está congelada hasta el…". No registra el ingreso |
 | Sin membresía vigente | En ámbar, con el motivo. No registra el ingreso |
 | QR de un punto apagado, viejo o de otro lado | "Este QR no está habilitado". No registra nada |
 
@@ -741,6 +769,7 @@ Un socio nunca ve datos de otro. El portal tampoco le muestra sus observaciones 
 | --- | --- |
 | "Me olvidé la contraseña" | [Restablecé su contraseña](#restablecer-la-contraseña-del-portal-de-un-socio) y avisale que entre con el DNI |
 | "Me dice cuota vencida" | Su membresía está En pausa. Cobrale la renovación o dale cortesía |
+| "Me dice que está congelada" | Volvió antes de lo previsto: tocá **Reanudar** en su ficha |
 | "No me abre la cámara" | Tiene que darle permiso de cámara al navegador. El sitio debe abrirse con `https://` |
 | "Escaneé dos veces" | Dentro de los 10 minutos no se le descuenta otro crédito |
 | "Mis datos están mal" | Los corregís vos desde **Editar** en su ficha |
@@ -752,6 +781,7 @@ Todas las madrugadas, en hora argentina, el sistema ordena las membresías sin q
 
 | Hora | Qué hace |
 | --- | --- |
+| **00:55** | **Reanuda las congeladas.** Las membresías congeladas cuya fecha de vuelta llegó pasan a Entrenando, con el vencimiento corrido |
 | **01:00** | **Cierra los meses terminados.** Las membresías Entrenando cuya fecha de vencimiento ya pasó quedan En pausa. El cliente también pasa a En pausa, salvo que tenga otra membresía que lo deje entrar |
 | **01:05** | **Inicia los meses pagados por adelantado.** Cuando termina el mes en curso, reinicia los créditos a los del plan. También es la **red de seguridad de renovaciones:** si una membresía con el ciclo terminado tiene un pago posterior a su vencimiento y no quedó renovada, le inicia el mes nuevo |
 
@@ -769,7 +799,7 @@ Mirá la columna **Saldo**: si tiene un monto, pagó una parte y debe el resto. 
 
 ### ¿Por qué el botón "Registrar pago" está gris?
 
-El cliente no tiene ninguna membresía a la que cobrarle: o no tiene ninguna, o todas están Vencidas. Creale una desde la pestaña **Membresías**.
+El cliente no tiene ninguna membresía a la que cobrarle: o no tiene ninguna, o todas están Vencidas (creale una desde la pestaña **Membresías**), o la tiene Congelada y no debe un saldo (para cobrarle la cuota, reanudala primero).
 
 ### ¿Por qué no aparece "Dar cortesía"?
 
@@ -785,11 +815,11 @@ Lo más común: el DNI o el email ya los tiene otro cliente (también cuenta uno
 
 ### ¿Un socio con créditos en negativo puede entrar?
 
-Sí. Los créditos no bloquean el ingreso: solo lo bloquea el estado de la membresía (En pausa o Vencida).
+Sí. Los créditos no bloquean el ingreso: solo lo bloquea el estado de la membresía (En pausa, Congelada o Vencida).
 
 ### ¿Qué diferencia hay entre "En pausa" y "Vencida"?
 
-**En pausa** es transitorio: terminó el mes y se espera que renueve; se le puede cobrar. **Vencida** es definitiva: la membresía se cerró, no admite pagos y no vuelve a activarse.
+**En pausa** es transitorio (y no es lo mismo que **Congelada**, que es una pausa que pidió el socio y no le hace perder días): terminó el mes y se espera que renueve; se le puede cobrar. **Vencida** es definitiva: la membresía se cerró, no admite pagos y no vuelve a activarse.
 
 ### ¿Puede un cliente tener dos membresías?
 

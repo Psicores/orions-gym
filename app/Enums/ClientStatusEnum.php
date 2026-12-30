@@ -21,6 +21,8 @@ enum ClientStatusEnum: string implements HasColor, HasDescription, HasLabel
     case EnPausa = 'en_pausa';
     // Tiene un acuerdo de pago atrasado y se le permite seguir entrenando.
     case ActivoTemporal = 'activo_temporal';
+    // Congeló su membresía (vacaciones o lesión): no debe nada y no puede entrar hasta reanudarla.
+    case Congelado = 'congelado';
     // Sin actividad; es el estado con el que se crea todo cliente nuevo.
     case Inactivo = 'inactivo';
 
@@ -46,6 +48,8 @@ enum ClientStatusEnum: string implements HasColor, HasDescription, HasLabel
             self::EnPausa => 'En pausa',
             // Nombre para el estado Activo temporal.
             self::ActivoTemporal => 'Activo temporal',
+            // Nombre para el estado Congelado.
+            self::Congelado => 'Congelado',
             // Nombre para el estado Inactivo.
             self::Inactivo => 'Inactivo',
         };
@@ -73,6 +77,8 @@ enum ClientStatusEnum: string implements HasColor, HasDescription, HasLabel
             self::EnPausa => 'Le toca renovar',
             // El cliente acordó pagar más tarde.
             self::ActivoTemporal => 'Entra por cortesía hasta renovar',
+            // El cliente pausó su membresía sin perder días.
+            self::Congelado => 'Membresía pausada, no debe la cuota',
             // El cliente no está viniendo al gimnasio.
             self::Inactivo => 'Sin actividad en el gimnasio',
         };
@@ -85,7 +91,7 @@ enum ClientStatusEnum: string implements HasColor, HasDescription, HasLabel
      * - Ninguna: se llama sobre cualquier caso del enum.
      *
      * Postcondiciones:
-     * - Devuelve uno de los colores del panel: success, warning, info o gray (nunca rojo).
+     * - Devuelve uno de los colores del panel: success, warning, info, frozen o gray (nunca rojo).
      * - No modifica nada.
      *
      * @return string Nombre del color de Filament.
@@ -100,6 +106,8 @@ enum ClientStatusEnum: string implements HasColor, HasDescription, HasLabel
             self::EnPausa => 'warning',
             // Celeste: situación provisoria (mismo color que la membresía Activo flex).
             self::ActivoTemporal => 'info',
+            // Índigo: una pausa acordada (mismo color que la membresía Congelada).
+            self::Congelado => 'frozen',
             // Gris: sin actividad.
             self::Inactivo => 'gray',
         };

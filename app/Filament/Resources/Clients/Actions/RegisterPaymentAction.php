@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Clients\Actions;
 
+use App\Enums\MembershipStatusEnum;
 use App\Enums\PaymentMethodEnum;
 use App\Models\Client;
 use App\Models\Membership;
@@ -116,7 +117,7 @@ class RegisterPaymentAction extends Action
                 // Habilitado: sin tooltip.
                 ? null
                 // Deshabilitado: dice qué falta.
-                : 'No hay membresías activas o en pausa para cobrar')
+                : 'No hay membresías activas o en pausa para cobrar (a una congelada solo se le cobra el saldo que deba)')
             // Valores iniciales del modal: la membresía sugerida, el precio de su plan y efectivo.
             ->fillForm(fn (Model $record): array => self::getDefaultFormData($record))
             // Campos del modal.
@@ -140,7 +141,7 @@ class RegisterPaymentAction extends Action
                         : Select::make('membership_id')
                             // Texto del campo.
                             ->label('Membresía')
-                            // Solo las membresías activas o pausadas del cliente, la más nueva primero.
+                            // Las membresías del cliente a las que se les puede cobrar algo, la más nueva primero.
                             ->options(fn (): array => self::getPayableMembershipOptions($client))
                             // Obligatorio: todo pago se imputa a una membresía.
                             ->required()
@@ -187,8 +188,12 @@ class RegisterPaymentAction extends Action
                             // Opción marcada.
                             $get('mes'),
                         ))
-                        // Con una sola posibilidad (ciclo terminado y sin saldo) no hay nada que elegir: inicia el mes nuevo.
-                        ->visible(fn (Get $get): bool => count(self::getMonthOptions($fixedMembership ?? $client->memberships()->with('plan')->find($get('membership_id')))) > 1),
+                        // Si solo puede iniciar un mes nuevo (ciclo terminado y sin saldo) no hay nada que elegir.
+                        ->visible(fn (Get $get): bool => ! in_array(
+                            array_keys(self::getMonthOptions($fixedMembership ?? $client->memberships()->with('plan')->find($get('membership_id')))),
+                            [[], [self::NEW_MONTH]],
+                            true,
+                        )),
                     // Monto cobrado.
                     TextInput::make('monto')
                         // Texto del campo.
@@ -353,7 +358,7 @@ class RegisterPaymentAction extends Action
         }
 
         // Trae como mucho dos membresías cobrables del cliente (alcanza para saber si hay una sola).
-        $payable = self::resolveClient($record)->memberships()->acceptingPayments()->with('plan')->limit(2)->get();
+        $payable = self::resolveClient($record)->memberships()->chargeable()->with('plan')->limit(2)->get();
 
         // Si hay exactamente una, es esa; si no, null.
         return $payable->count() === 1 ? $payable->first() : null;
@@ -366,20 +371,20 @@ class RegisterPaymentAction extends Action
      * - $record es un Client o una Membership.
      *
      * Postcondiciones:
-     * - Sobre una Membership: true si su estado admite pagos (no está vencida).
-     * - Sobre un Client: true si tiene al menos una membresía que admite pagos.
+     * - Sobre una Membership: true si se le puede cobrar algo (ver Membership::canBeCharged()).
+     * - Sobre un Client: true si tiene al menos una membresía así.
      * - No modifica datos.
      */
     private static function hasPayableMembership(Model $record): bool
     {
         // En una fila de membresía, depende solo de su estado.
         if ($record instanceof Membership) {
-            // Activa o pausada: se le puede cobrar.
-            return $record->estado->acceptsPayments();
+            // Activa, pausada, o congelada con un saldo: se le puede cobrar.
+            return $record->canBeCharged();
         }
 
         // En un cliente, alcanza con que exista una membresía cobrable.
-        return self::resolveClient($record)->memberships()->acceptingPayments()->exists();
+        return self::resolveClient($record)->memberships()->chargeable()->exists();
     }
 
     /**
@@ -404,7 +409,7 @@ class RegisterPaymentAction extends Action
     {
         // Usa la membresía ya decidida o, si hay que elegir, sugiere la cobrable más reciente del cliente.
         $membership = self::resolveFixedMembership($record)
-            ?? self::resolveClient($record)->memberships()->acceptingPayments()->with('plan')->latest('fecha_inicio')->latest('id')->first();
+            ?? self::resolveClient($record)->memberships()->chargeable()->with('plan')->latest('fecha_inicio')->latest('id')->first();
 
         // Devuelve los valores iniciales de cada campo.
         return [
@@ -475,6 +480,7 @@ class RegisterPaymentAction extends Action
      * - Con saldo: "Saldo pendiente" y, según si está en curso o no, "Próximo mes" o "Mes nuevo".
      * - Sin saldo y en curso: "Mes en curso" y "Próximo mes".
      * - Sin saldo y con el mes terminado: solo "Mes nuevo".
+     * - Congelada: solo "Saldo pendiente", si debe algo.
      * - Sin membresía devuelve un array vacío. No modifica datos.
      *
      * @return array<string, string>
@@ -485,6 +491,12 @@ class RegisterPaymentAction extends Action
         if ($membership === null) {
             // Ninguna opción.
             return [];
+        }
+
+        // Congelada: no se le cobra ningún mes hasta reanudarla.
+        if ($membership->estado === MembershipStatusEnum::Congelada) {
+            // Solo lo que ya debía.
+            return $membership->owesBalance() ? [self::BALANCE => 'Saldo pendiente'] : [];
         }
 
         // Si el mes no terminó.
@@ -575,7 +587,8 @@ class RegisterPaymentAction extends Action
      * - $membership puede ser null (todavía no se eligió ninguna).
      *
      * Postcondiciones:
-     * - "Saldo pendiente": dice que no cambia el vencimiento y, si el mes terminó, que no lo renueva.
+     * - "Saldo pendiente": dice que no cambia el vencimiento y, si el mes terminó, que no lo renueva;
+     *   si está congelada, que sigue congelada.
      * - "Mes nuevo": dice el vencimiento nuevo.
      * - "Próximo mes": dice el vencimiento nuevo y que los créditos se reinician al empezar ese mes.
      * - "Mes en curso": dice que el vencimiento no cambia.
@@ -588,6 +601,12 @@ class RegisterPaymentAction extends Action
         if ($membership === null) {
             // No muestra texto.
             return null;
+        }
+
+        // Saldo de una congelada: pagarlo no la reanuda.
+        if ($month === self::BALANCE && $membership->estado === MembershipStatusEnum::Congelada) {
+            // Aclara que sigue igual.
+            return 'Paga lo que debía. La membresía sigue congelada.';
         }
 
         // Saldo de un mes terminado: pagarlo no lo habilita a entrar.
@@ -619,7 +638,8 @@ class RegisterPaymentAction extends Action
      * - $client existe en la base.
      *
      * Postcondiciones:
-     * - Devuelve "id => texto" solo con membresías activas o pausadas, la de inicio más reciente
+     * - Devuelve "id => texto" con las membresías activas o pausadas y las congeladas que deben un
+     *   saldo (ver Membership::chargeable()), la de inicio más reciente
      *   primero, con el texto de getMembershipLabel().
      * - No modifica datos.
      *
@@ -629,8 +649,8 @@ class RegisterPaymentAction extends Action
     {
         // Consulta las membresías del cliente.
         return $client->memberships()
-            // Solo las que admiten pagos.
-            ->acceptingPayments()
+            // Solo a las que se les puede cobrar algo.
+            ->chargeable()
             // Trae el plan en la misma tanda para no hacer una consulta por fila.
             ->with('plan')
             // La más reciente primero.

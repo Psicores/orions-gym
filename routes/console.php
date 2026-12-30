@@ -12,6 +12,14 @@ Artisan::command('inspire', function () {
 // Piloto automático de la madrugada (hora argentina, la zona de la app). Para que corra en el
 // servidor hace falta la entrada de cron que ejecuta "php artisan schedule:run" (ver README).
 
+// 00:55 — Vuelta de los congelados: reanuda las membresías cuya fecha prevista ya llegó. Va antes del
+// cierre de ciclos: primero se corre el vencimiento y recién después se mira si venció.
+Schedule::command('memberships:resume-frozen')
+    // Todos los días a las 00:55.
+    ->dailyAt('00:55')
+    // Si el servidor corre varios schedulers a la vez, que no se pise consigo mismo.
+    ->withoutOverlapping();
+
 // 01:00 — Cierre de ciclos: pasa a En pausa las membresías Entrenando cuya fecha ya pasó.
 Schedule::command('memberships:update-completed-cycles')
     // Todos los días a la 01:00.

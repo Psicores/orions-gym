@@ -14,6 +14,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -116,7 +118,7 @@ class Membership extends Model
      * Precondiciones:
      * - fecha_inicio, fecha_vencimiento y fin_ciclo_actual guardan fechas (Y-m-d); la última puede ser null.
      * - estado guarda uno de los valores de MembershipStatusEnum
-     *   (entrenando, en_pausa, activo_flex, vencida).
+     *   (entrenando, en_pausa, activo_flex, congelada, vencida).
      *
      * Postcondiciones:
      * - Las fechas se leen como objetos Carbon.
@@ -157,7 +159,7 @@ class Membership extends Model
      *
      * Postcondiciones:
      * - La consulta solo trae membresías cuyo estado cumple MembershipStatusEnum::acceptsPayments()
-     *   (hoy: todas menos las vencidas).
+     *   (hoy: todas menos las congeladas y las vencidas).
      * - No ejecuta la consulta ni modifica datos.
      *
      * @param  Builder<Membership>  $query  Consulta a la que se agrega el filtro.
@@ -249,14 +251,50 @@ class Membership extends Model
     }
 
     /**
+     * Congelamientos de esta membresía (vacaciones, lesiones), del más nuevo al más viejo.
+     *
+     * Precondiciones:
+     * - Existe la tabla membership_freezes con la columna membership_id.
+     *
+     * Postcondiciones:
+     * - Devuelve la relación, sin ejecutar la consulta. No modifica datos.
+     *
+     * @return HasMany<MembershipFreeze, $this>
+     */
+    public function freezes(): HasMany
+    {
+        // Los más nuevos primero.
+        return $this->hasMany(MembershipFreeze::class)->latest('desde')->latest('id');
+    }
+
+    /**
+     * Congelamiento abierto, si la membresía está congelada ahora.
+     *
+     * Precondiciones:
+     * - Existe la tabla membership_freezes.
+     *
+     * Postcondiciones:
+     * - Devuelve la relación; $membership->activeFreeze es el congelamiento sin reanudar, o null.
+     * - No modifica datos.
+     *
+     * @return HasOne<MembershipFreeze, $this>
+     */
+    public function activeFreeze(): HasOne
+    {
+        // freeze() no deja abrir dos a la vez, así que hay uno como mucho.
+        return $this->hasOne(MembershipFreeze::class)->whereNull('reanudada_el');
+    }
+
+    /**
      * Filtra las membresías que terminaron su ciclo y esperan la renovación.
      *
      * Precondiciones:
      * - Ninguna.
      *
      * Postcondiciones:
-     * - La consulta queda limitada a las membresías no vencidas que están En pausa o Activo flex,
-     *   o cuya fecha_vencimiento es anterior a hoy. Es la misma regla de hasCompletedCycle().
+     * - La consulta queda limitada a las membresías ni vencidas ni congeladas que están En pausa o
+     *   Activo flex, o cuya fecha_vencimiento es anterior a hoy. Es la misma regla de
+     *   hasCompletedCycle().
      * - No ejecuta la consulta ni modifica datos.
      *
      * @param  Builder<Membership>  $query  Consulta de membresías.
@@ -264,8 +302,9 @@ class Membership extends Model
     #[Scope]
     protected function completedCycle(Builder $query): void
     {
-        // Nunca las cerradas: a esas se les crea una membresía nueva.
-        $query->where('estado', '!=', MembershipStatusEnum::Vencida)
+        // Nunca las cerradas (se les crea una membresía nueva) ni las congeladas (su fecha todavía
+        // no se corrió: se reanudan, no se renuevan).
+        $query->whereNotIn('estado', [MembershipStatusEnum::Vencida, MembershipStatusEnum::Congelada])
             // Y además, alguna de las señales de ciclo terminado.
             ->where(fn (Builder $query): Builder => $query
                 // Pausada por el cierre de ciclo o habilitada por cortesía.
@@ -281,7 +320,7 @@ class Membership extends Model
      * - Ninguna.
      *
      * Postcondiciones:
-     * - Devuelve false si está Vencida (cerrada).
+     * - Devuelve false si está Vencida (cerrada) o Congelada (su vencimiento se corre al reanudarla).
      * - Devuelve true si está En pausa o Activo flex, o si su fecha_vencimiento es anterior a hoy.
      * - Devuelve false si está Entrenando y todavía no venció (el día del vencimiento inclusive).
      * - No modifica nada.
@@ -290,8 +329,8 @@ class Membership extends Model
      */
     public function hasCompletedCycle(): bool
     {
-        // Una membresía cerrada no se renueva.
-        if ($this->estado === MembershipStatusEnum::Vencida) {
+        // Una membresía cerrada o congelada no se renueva.
+        if (in_array($this->estado, [MembershipStatusEnum::Vencida, MembershipStatusEnum::Congelada], true)) {
             // No aplica.
             return false;
         }
@@ -308,7 +347,7 @@ class Membership extends Model
      * y el comando memberships:renew-credits como red de seguridad.
      *
      * Precondiciones:
-     * - La membresía existe en la base y no está vencida (MembershipStatusEnum::Vencida).
+     * - La membresía existe en la base y no está vencida ni congelada.
      * - $inicio es el primer día del ciclo nuevo (normalmente, el día del pago).
      *
      * Postcondiciones:
@@ -321,11 +360,11 @@ class Membership extends Model
      * - El cliente de la membresía queda en estado Entrenando y con fecha_vencimiento recalculada.
      * - Los cambios de la membresía y del cliente se guardan juntos (si uno falla, no queda
      *   ninguno) y quedan también en esta instancia.
-     * - Si la membresía está vencida, lanza la excepción y no guarda nada.
+     * - Si la membresía está vencida o congelada, lanza la excepción y no guarda nada.
      *
      * @param  CarbonInterface  $inicio  Primer día del ciclo nuevo.
      *
-     * @throws InvalidArgumentException Si la membresía está vencida.
+     * @throws InvalidArgumentException Si la membresía está vencida o congelada.
      */
     public function renewCycle(CarbonInterface $inicio): void
     {
@@ -333,6 +372,12 @@ class Membership extends Model
         if ($this->estado === MembershipStatusEnum::Vencida) {
             // Corta sin guardar nada.
             throw new InvalidArgumentException('La membresía está vencida; creale una nueva.');
+        }
+
+        // Congelada: primero se reanuda, para no perder el registro ni los días.
+        if ($this->estado === MembershipStatusEnum::Congelada) {
+            // Corta sin guardar nada.
+            throw new InvalidArgumentException('La membresía está congelada: primero reanudala.');
         }
 
         // Guarda membresía y cliente en una transacción: o cambian los dos o ninguno.
@@ -362,7 +407,7 @@ class Membership extends Model
      * La llama Client::registerPayment() cuando el socio paga el mes siguiente antes de vencer.
      *
      * Precondiciones:
-     * - La membresía existe en la base y sigue en su ciclo (ver hasCompletedCycle()).
+     * - La membresía existe en la base, no está congelada y sigue en su ciclo (ver hasCompletedCycle()).
      *
      * Postcondiciones:
      * - fecha_vencimiento se corre un mes desde el vencimiento que tenía, no desde hoy: el socio
@@ -372,14 +417,14 @@ class Membership extends Model
      * - Los créditos no cambian todavía: se reinician cuando empieza el mes nuevo (ver
      *   startPrepaidCycles()).
      * - El cliente queda con fecha_vencimiento recalculada (evento saved).
-     * - Si la membresía ya terminó su ciclo o está vencida, lanza la excepción y no guarda nada.
+     * - Si la membresía ya terminó su ciclo, está vencida o congelada, lanza la excepción y no guarda nada.
      *
      * @throws InvalidArgumentException Si la membresía no está en curso.
      */
     public function prepayNextCycle(): void
     {
         // Solo se adelanta un mes sobre una membresía en curso; si terminó, corresponde renewCycle().
-        if ($this->estado === MembershipStatusEnum::Vencida || $this->hasCompletedCycle()) {
+        if (! $this->estado->acceptsPayments() || $this->hasCompletedCycle()) {
             // Corta sin guardar nada.
             throw new InvalidArgumentException('La membresía no está en curso: no se le puede adelantar un mes.');
         }
@@ -420,15 +465,16 @@ class Membership extends Model
      *
      * Postcondiciones:
      * - Devuelve, por ejemplo, "El 06/02/2027 se reinician a 12.".
-     * - Devuelve null si no hay un mes adelantado o si el plan es libre (999 créditos o más).
+     * - Devuelve null si no hay un mes adelantado, si el plan es libre (999 créditos o más) o si está
+     *   congelada: esa fecha se va a correr al reanudarla.
      * - No modifica nada.
      *
      * @return string|null Aviso, o null si no corresponde.
      */
     public function creditsResetNotice(): ?string
     {
-        // Sin mes adelantado, o con pase libre, no hay nada que avisar.
-        if (! $this->hasPrepaidCycle() || $this->plan->creditos_otorgados >= 999) {
+        // Sin mes adelantado, con pase libre o congelada, no hay una fecha que avisar.
+        if (! $this->hasPrepaidCycle() || $this->estado === MembershipStatusEnum::Congelada || $this->plan->creditos_otorgados >= 999) {
             // No muestra texto.
             return null;
         }
@@ -452,12 +498,19 @@ class Membership extends Model
      * - fin_ciclo_actual pasa al fin del mes que arranca si queda otro mes completo detrás; si no, null.
      * - Si pasó más de un mes sin correr (servidor caído), se pone al día con el mes que corresponde a hoy.
      * - No cambia fecha_vencimiento ni el estado.
+     * - Una congelada no inicia nada: su mes en curso está parado (ver freeze()).
      * - Si no corresponde iniciar nada, no guarda y devuelve false. Correrlo otra vez no cambia nada más.
      *
      * @return bool true si inició un mes.
      */
     public function startPrepaidCycles(): bool
     {
+        // Congelada: el mes en curso no corre, así que no terminó.
+        if ($this->estado === MembershipStatusEnum::Congelada) {
+            // No inicia nada.
+            return false;
+        }
+
         // Todavía no inició ninguno.
         $started = false;
 
@@ -500,7 +553,7 @@ class Membership extends Model
      * - La membresía existe en la base.
      *
      * Postcondiciones:
-     * - Devuelve false si la membresía ya terminó su ciclo o está vencida: no hay mes que adelantar.
+     * - Devuelve false si la membresía ya terminó su ciclo, está vencida o congelada: no hay mes que adelantar.
      * - Devuelve true si ya tiene algún pago (el mes en curso está pago) o si vence dentro de los
      *   próximos 7 días (por ejemplo, un socio importado, que no tiene pagos cargados).
      * - Devuelve false en otro caso: es una membresía recién creada que todavía no se cobró.
@@ -510,8 +563,8 @@ class Membership extends Model
      */
     public function suggestsPrepayment(): bool
     {
-        // Terminada o cerrada: el pago no es un adelanto.
-        if ($this->estado === MembershipStatusEnum::Vencida || $this->hasCompletedCycle()) {
+        // Terminada, cerrada o congelada: el pago no es un adelanto.
+        if (! $this->estado->acceptsPayments() || $this->hasCompletedCycle()) {
             // No aplica.
             return false;
         }
@@ -524,7 +577,7 @@ class Membership extends Model
      * Da cortesía: habilita la membresía por confianza del dueño (Activo flex), sin fecha de fin.
      *
      * Precondiciones:
-     * - La membresía existe en la base y no está vencida (MembershipStatusEnum::Vencida).
+     * - La membresía existe en la base y no está vencida ni congelada.
      *
      * Postcondiciones:
      * - estado = ActivoFlex: el socio puede escanear y entrar aunque su fecha haya terminado.
@@ -534,9 +587,9 @@ class Membership extends Model
      *   termina cuando el socio renueva (ver renewCycle()) o cuando el dueño le cambia el estado.
      * - Los cambios de la membresía y del cliente se guardan juntos (si uno falla, no queda ninguno)
      *   y quedan también en esta instancia.
-     * - Si la membresía está vencida, lanza la excepción y no guarda nada.
+     * - Si la membresía está vencida o congelada, lanza la excepción y no guarda nada.
      *
-     * @throws InvalidArgumentException Si la membresía está vencida.
+     * @throws InvalidArgumentException Si la membresía está vencida o congelada.
      */
     public function grantCourtesy(): void
     {
@@ -544,6 +597,12 @@ class Membership extends Model
         if ($this->estado === MembershipStatusEnum::Vencida) {
             // Corta sin guardar nada.
             throw new InvalidArgumentException('La membresía está vencida; creale una nueva.');
+        }
+
+        // Congelada: primero se reanuda, para no perder el registro ni los días.
+        if ($this->estado === MembershipStatusEnum::Congelada) {
+            // Corta sin guardar nada.
+            throw new InvalidArgumentException('La membresía está congelada: primero reanudala.');
         }
 
         // Guarda membresía y cliente en una transacción: o cambian los dos o ninguno.
@@ -592,6 +651,50 @@ class Membership extends Model
     {
         // Abierta y con algo por pagar.
         return $this->estado !== MembershipStatusEnum::Vencida && (float) $this->saldo_pendiente > 0;
+    }
+
+    /**
+     * Filtra las membresías a las que se les puede cobrar algo: una cuota o un saldo.
+     *
+     * Precondiciones:
+     * - Ninguna.
+     *
+     * Postcondiciones:
+     * - La consulta queda limitada a las que admiten pagos (ver acceptingPayments()) y a las
+     *   congeladas con saldo_pendiente mayor a 0. Es la misma regla de canBeCharged().
+     * - No ejecuta la consulta ni modifica datos.
+     *
+     * @param  Builder<Membership>  $query  Consulta de membresías.
+     */
+    #[Scope]
+    protected function chargeable(Builder $query): void
+    {
+        // Agrupa las dos condiciones para no romper otros filtros de la consulta.
+        $query->where(fn (Builder $query): Builder => $query
+            // Se le puede cobrar una cuota.
+            ->whereIn('estado', MembershipStatusEnum::payableCases())
+            // O está congelada y quedó debiendo una parte.
+            ->orWhere(fn (Builder $query): Builder => $query
+                ->where('estado', MembershipStatusEnum::Congelada)
+                ->where('saldo_pendiente', '>', 0)));
+    }
+
+    /**
+     * Indica si se le puede cobrar algo: una cuota o, si está congelada, solo el saldo que debe.
+     *
+     * Precondiciones:
+     * - Ninguna.
+     *
+     * Postcondiciones:
+     * - true si su estado admite pagos, o si está congelada y debe un saldo. No modifica datos.
+     *
+     * @return bool true si corresponde ofrecer el cobro.
+     */
+    public function canBeCharged(): bool
+    {
+        // El saldo no renueva ni cambia fechas, así que se puede pagar aunque esté congelada.
+        return $this->estado->acceptsPayments()
+            || ($this->estado === MembershipStatusEnum::Congelada && $this->owesBalance());
     }
 
     /**
@@ -732,5 +835,191 @@ class Membership extends Model
             // Estado del cliente.
             'cliente_estado' => $current->client->estado->value,
         ];
+    }
+
+    /**
+     * Congela la membresía desde hoy (vacaciones, lesión): deja de correr sin perder días ni clases.
+     *
+     * Precondiciones:
+     * - La membresía está Entrenando, ya empezó y no venció (el día del vencimiento inclusive).
+     * - $vuelta, el día en que vuelve a entrar, es posterior a hoy y no pasa de
+     *   config('gym.freeze_max_days') días.
+     *
+     * Postcondiciones:
+     * - Se creó y devolvió un MembershipFreeze abierto, desde hoy, con la vuelta prevista, el
+     *   motivo y quién la congeló.
+     * - estado = Congelada: no permite entrar ni admite pagos de cuota (sí del saldo que ya debía).
+     *   El vencimiento, el fin del mes en curso y los créditos no
+     *   cambian: el vencimiento se corre recién al reanudar (ver unfreeze()).
+     * - El cliente queda Congelado, salvo que tenga otra membresía que lo deje entrar.
+     * - Todo se guarda junto: si algo falla, no queda nada. La fila se bloquea, así dos personas a
+     *   la vez no la congelan dos veces.
+     * - Si alguna precondición no se cumple, lanza la excepción y no guarda nada.
+     *
+     * @param  CarbonInterface  $vuelta  Día previsto de vuelta (ese día ya entra).
+     * @param  string|null  $motivo  Por qué se congela (opcional).
+     * @param  User  $congeladaPor  Quién la congela.
+     * @return MembershipFreeze El congelamiento abierto.
+     *
+     * @throws InvalidArgumentException Si no se puede congelar o la fecha de vuelta no es válida.
+     */
+    public function freeze(CarbonInterface $vuelta, ?string $motivo, User $congeladaPor): MembershipFreeze
+    {
+        return DB::transaction(function () use ($vuelta, $motivo, $congeladaPor): MembershipFreeze {
+            // Relee la fila y la bloquea hasta terminar.
+            $this->lockAndReload();
+
+            // Solo una membresía vigente tiene días para guardar.
+            if (! $this->canBeFrozen()) {
+                // Corta sin guardar nada.
+                throw new InvalidArgumentException('Solo se puede congelar una membresía Entrenando que ya empezó y no venció.');
+            }
+
+            // Días que va a estar congelada, sin contar la hora.
+            $days = (int) today()->diffInDays($vuelta->copy()->startOfDay(), absolute: false);
+            // Tope configurable.
+            $max = self::maxFreezeDays();
+
+            // Al menos un día, y sin pasarse del tope.
+            if ($days < 1 || $days > $max) {
+                // Corta sin guardar nada.
+                throw new InvalidArgumentException("La vuelta tiene que ser entre mañana y dentro de {$max} días.");
+            }
+
+            // Registra el congelamiento.
+            $freeze = $this->freezes()->create([
+                // Desde hoy.
+                'desde' => today()->toDateString(),
+                // Cuándo vuelve.
+                'hasta_previsto' => $vuelta->toDateString(),
+                // Por qué, si lo anotaron.
+                'motivo' => filled($motivo) ? trim($motivo) : null,
+                // Quién.
+                'congelada_por_user_id' => $congeladaPor->id,
+            ]);
+
+            // Deja de permitir la entrada y los pagos.
+            $this->update(['estado' => MembershipStatusEnum::Congelada]);
+
+            // El cliente queda Congelado, si no puede entrar con otra membresía.
+            if (! $this->client->hasGymAccess()) {
+                $this->client->update(['estado' => ClientStatusEnum::Congelado]);
+            }
+
+            return $freeze;
+        });
+    }
+
+    /**
+     * Reanuda una membresía congelada y le corre el vencimiento los días que estuvo parada.
+     *
+     * La llaman el botón Reanudar (antes de la fecha prevista), el comando
+     * memberships:resume-frozen (en la fecha prevista) y el ingreso con QR, si ese comando no corrió.
+     *
+     * Precondiciones:
+     * - La membresía está Congelada.
+     *
+     * Postcondiciones:
+     * - El congelamiento queda cerrado hoy o, si la fecha prevista ya pasó, en esa fecha: los días
+     *   de más no se regalan, porque desde ese día ya podía entrar.
+     * - fecha_vencimiento se corre los días que realmente estuvo congelada (0 si se reanuda el
+     *   mismo día). Los créditos no cambian.
+     * - Si tenía un mes pagado por adelantado, fin_ciclo_actual se corre los mismos días: conserva
+     *   lo que le quedaba del mes en curso y el siguiente arranca más tarde.
+     * - estado = Entrenando. El cliente que estaba Congelado o En pausa pasa a Entrenando.
+     * - Todo se guarda junto, con la fila bloqueada: reanudarla dos veces a la vez no suma días de más.
+     * - Si no está congelada, lanza la excepción y no guarda nada.
+     *
+     * @param  User|null  $reanudadaPor  Quién la reanuda (null: volvió sola).
+     * @return MembershipFreeze El congelamiento cerrado.
+     *
+     * @throws InvalidArgumentException Si la membresía no está congelada.
+     */
+    public function unfreeze(?User $reanudadaPor = null): MembershipFreeze
+    {
+        return DB::transaction(function () use ($reanudadaPor): MembershipFreeze {
+            // Relee la fila y la bloquea hasta terminar.
+            $this->lockAndReload();
+            // Congelamiento abierto, leído de la base.
+            $freeze = $this->activeFreeze()->first();
+
+            // Puede haberla reanudado otra persona recién.
+            if ($this->estado !== MembershipStatusEnum::Congelada || $freeze === null) {
+                // Corta sin guardar nada.
+                throw new InvalidArgumentException('La membresía no está congelada.');
+            }
+
+            // Vuelve hoy, o el día previsto si ya pasó.
+            $freeze->update([
+                'reanudada_el' => $freeze->hasta_previsto->min(Carbon::today())->toDateString(),
+                'reanudada_por_user_id' => $reanudadaPor?->id,
+            ]);
+
+            // Corre el vencimiento y vuelve a permitir la entrada.
+            $this->update([
+                // Los días que estuvo parada.
+                'fecha_vencimiento' => $this->fecha_vencimiento->copy()->addDays($freeze->days())->toDateString(),
+                // Con un mes adelantado, el mes en curso también termina más tarde (null si no hay).
+                'fin_ciclo_actual' => $this->fin_ciclo_actual?->copy()->addDays($freeze->days())->toDateString(),
+                // Vuelve al estado normal.
+                'estado' => MembershipStatusEnum::Entrenando,
+            ]);
+
+            // El cliente vuelve a entrenar; si alguien lo pasó a mano a otro estado, se respeta.
+            if (in_array($this->client->estado, [ClientStatusEnum::Congelado, ClientStatusEnum::EnPausa], true)) {
+                $this->client->update(['estado' => ClientStatusEnum::Entrenando]);
+            }
+
+            return $freeze;
+        });
+    }
+
+    /**
+     * Indica si la membresía se puede congelar hoy.
+     *
+     * Postcondiciones:
+     * - true si está Entrenando, ya empezó y no venció (el día del vencimiento inclusive).
+     * - No modifica nada.
+     *
+     * @return bool true si freeze() la aceptaría.
+     */
+    public function canBeFrozen(): bool
+    {
+        // Vigente hoy: si todavía no empezó, correr el vencimiento le regalaría días.
+        return $this->estado === MembershipStatusEnum::Entrenando
+            && ! $this->fecha_inicio->isAfter(today())
+            && ! $this->fecha_vencimiento->isBefore(today());
+    }
+
+    /**
+     * Cuántos días se puede congelar por vez.
+     *
+     * Postcondiciones:
+     * - Devuelve config('gym.freeze_max_days') (GYM_FREEZE_MAX_DAYS), al menos 1. No modifica nada.
+     *
+     * @return int Tope de días.
+     */
+    public static function maxFreezeDays(): int
+    {
+        // Un valor vacío o negativo no puede dejar el tope en cero.
+        return max(1, (int) config('gym.freeze_max_days'));
+    }
+
+    /**
+     * Bloquea la fila hasta el final de la transacción y carga en esta instancia lo que dice la base.
+     *
+     * Precondiciones:
+     * - Se llama dentro de una transacción.
+     *
+     * Postcondiciones:
+     * - Los atributos quedan como están en la base ahora, y las relaciones cargadas se descartan.
+     */
+    private function lockAndReload(): void
+    {
+        // Lectura con bloqueo: otra persona que quiera cambiarla espera a que termine esta.
+        $fresh = self::query()->lockForUpdate()->findOrFail($this->getKey());
+        // Copia lo leído y olvida el cliente, el plan y los congelamientos que estuvieran en memoria.
+        $this->setRawAttributes($fresh->getAttributes(), sync: true);
+        $this->unsetRelations();
     }
 }

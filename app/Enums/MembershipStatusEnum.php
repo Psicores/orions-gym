@@ -24,6 +24,8 @@ enum MembershipStatusEnum: string implements HasColor, HasDescription, HasIcon, 
     case EnPausa = 'en_pausa';
     // Excepción habilitada por el dueño: el cliente entra aunque su situación no sea la normal.
     case ActivoFlex = 'activo_flex';
+    // Pausada por vacaciones o lesión: no corre el vencimiento y el cliente no puede entrar (ver Membership::freeze()).
+    case Congelada = 'congelada';
     // Membresía terminada: el cliente no puede entrar con ella.
     case Vencida = 'vencida';
 
@@ -34,7 +36,7 @@ enum MembershipStatusEnum: string implements HasColor, HasDescription, HasIcon, 
      * - Ninguna: se llama sobre cualquier caso del enum.
      *
      * Postcondiciones:
-     * - Devuelve true para Entrenando y ActivoFlex, false para EnPausa y Vencida.
+     * - Devuelve true para Entrenando y ActivoFlex, false para EnPausa, Congelada y Vencida.
      * - No modifica nada.
      *
      * @return bool true si el estado permite entrar al gimnasio.
@@ -45,8 +47,8 @@ enum MembershipStatusEnum: string implements HasColor, HasDescription, HasIcon, 
         return match ($this) {
             // Vigente o con cortesía del dueño: puede entrar.
             self::Entrenando, self::ActivoFlex => true,
-            // Pausada o terminada: no puede entrar.
-            self::EnPausa, self::Vencida => false,
+            // Pausada, congelada o terminada: no puede entrar.
+            self::EnPausa, self::Congelada, self::Vencida => false,
         };
     }
 
@@ -58,18 +60,20 @@ enum MembershipStatusEnum: string implements HasColor, HasDescription, HasIcon, 
      *
      * Postcondiciones:
      * - Devuelve true para Entrenando, EnPausa y ActivoFlex (activas o pausadas: pueden
-     *   tener cuotas por cobrar), false para Vencida (a un cliente que vuelve se le crea
-     *   una membresía nueva).
+     *   tener cuotas por cobrar), false para Congelada (primero se reanuda) y para Vencida (a
+     *   un cliente que vuelve se le crea una membresía nueva).
      * - No modifica nada.
      *
      * @return bool true si el estado admite registrar pagos.
      */
     public function acceptsPayments(): bool
     {
-        // Solo las membresías vencidas quedan cerradas a nuevos pagos.
+        // Las membresías congeladas y las vencidas no admiten pagos.
         return match ($this) {
             // Activa, con excepción o pausada (debe plata): se le puede cobrar.
             self::Entrenando, self::ActivoFlex, self::EnPausa => true,
+            // Congelada: primero se reanuda.
+            self::Congelada => false,
             // Terminada: no se le cobra más.
             self::Vencida => false,
         };
@@ -100,6 +104,24 @@ enum MembershipStatusEnum: string implements HasColor, HasDescription, HasIcon, 
     }
 
     /**
+     * Lista los estados con los que se puede entrar al gimnasio.
+     *
+     * Precondiciones:
+     * - Ninguna.
+     *
+     * Postcondiciones:
+     * - Devuelve los casos para los que allowsGymAccess() es true, listos para usar en un
+     *   whereIn('estado', ...). No modifica nada.
+     *
+     * @return list<self> Casos que permiten entrar.
+     */
+    public static function accessCases(): array
+    {
+        // Recorre todos los casos y se queda con los que dejan entrar.
+        return array_values(array_filter(self::cases(), fn (self $status): bool => $status->allowsGymAccess()));
+    }
+
+    /**
      * Devuelve el nombre del estado para mostrar en el panel.
      *
      * Precondiciones:
@@ -121,6 +143,8 @@ enum MembershipStatusEnum: string implements HasColor, HasDescription, HasIcon, 
             self::EnPausa => 'En pausa',
             // Nombre para el estado Activo flex.
             self::ActivoFlex => 'Activo flex',
+            // Nombre para el estado Congelada.
+            self::Congelada => 'Congelada',
             // Nombre para el estado Vencida.
             self::Vencida => 'Vencida',
         };
@@ -148,6 +172,8 @@ enum MembershipStatusEnum: string implements HasColor, HasDescription, HasIcon, 
             self::EnPausa => 'Terminó su ciclo: entra al renovar',
             // Acceso por excepción.
             self::ActivoFlex => 'Puede entrar por cortesía del dueño',
+            // Acceso suspendido a pedido del socio.
+            self::Congelada => 'Pausada sin perder días: entra al reanudarla',
             // Acceso terminado.
             self::Vencida => 'Terminó, no puede entrar',
         };
@@ -160,7 +186,7 @@ enum MembershipStatusEnum: string implements HasColor, HasDescription, HasIcon, 
      * - Ninguna: se llama sobre cualquier caso del enum.
      *
      * Postcondiciones:
-     * - Devuelve uno de los colores del panel: success, warning, info o gray.
+     * - Devuelve uno de los colores del panel: success, warning, info, frozen o gray.
      * - No modifica nada.
      *
      * @return string Nombre del color de Filament.
@@ -175,6 +201,8 @@ enum MembershipStatusEnum: string implements HasColor, HasDescription, HasIcon, 
             self::EnPausa => 'warning',
             // Celeste: acceso por excepción.
             self::ActivoFlex => 'info',
+            // Índigo: una pausa acordada, que no es deuda ni cortesía.
+            self::Congelada => 'frozen',
             // Gris: terminada.
             self::Vencida => 'gray',
         };
@@ -202,6 +230,8 @@ enum MembershipStatusEnum: string implements HasColor, HasDescription, HasIcon, 
             self::EnPausa => Heroicon::OutlinedPauseCircle,
             // Rayo: excepción.
             self::ActivoFlex => Heroicon::OutlinedBolt,
+            // Sol: vacaciones.
+            self::Congelada => Heroicon::OutlinedSun,
             // Cruz: terminada.
             self::Vencida => Heroicon::OutlinedXCircle,
         };

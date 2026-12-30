@@ -59,6 +59,8 @@ class AdminPanelProvider extends PanelProvider
                     900 => '#284240',
                     950 => '#162827',
                 ],
+                // Congelado: una pausa acordada, distinta del verde (al día) y del celeste (cortesía).
+                'frozen' => Color::Indigo,
                 // Color de aviso (quien debe, cuotas vencidas): naranja "desert" #D9772F, el contraste de la paleta.
                 'warning' => [
                     50 => '#FDF4EC',

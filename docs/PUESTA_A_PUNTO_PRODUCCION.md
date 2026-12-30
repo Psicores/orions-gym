@@ -112,11 +112,12 @@ php artisan storage:link                # imágenes públicas (anuncios, product
 
 ## 6. Tareas automáticas (cron)
 
-El sistema necesita el programador de Laravel para el cierre de ciclos (01:00) y la recarga de
-créditos (01:05). hPanel → Avanzado → **Tareas cron** → Personalizado:
+El sistema necesita el programador de Laravel para la vuelta de los congelados (00:55), el cierre de
+ciclos (01:00) y la recarga de créditos (01:05). Tiene que ser PHP 8.4: el `/usr/bin/php` de Hostinger tiene
+bloqueada `proc_open` y las tareas fallan. hPanel → Avanzado → **Tareas cron** → Personalizado:
 
 ```bash
-* * * * * /usr/bin/php /home/uXXXXXXXX/domains/dominio.com/public_html/artisan schedule:run >> /dev/null 2>&1
+* * * * * /opt/alt/php84/usr/bin/php /home/uXXXXXXXX/domains/dominio.com/public_html/artisan schedule:run >> /dev/null 2>&1
 ```
 
 - [ ] Reemplazar usuario y dominio. Si el plan no permite cada minuto, usar `*/5 * * * *` (las

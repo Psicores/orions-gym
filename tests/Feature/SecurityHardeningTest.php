@@ -145,7 +145,7 @@ class SecurityHardeningTest extends TestCase
             ->expectsConfirmation('Se van a borrar definitivamente los clientes, anuncios y productos de ejemplo. ¿Seguir?', 'no')
             ->assertSuccessful();
 
-        $this->assertSame(11, Client::withTrashed()->count());
+        $this->assertSame(12, Client::withTrashed()->count());
         $this->assertSame(6, Announcement::query()->count());
     }
 
